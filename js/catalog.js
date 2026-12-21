@@ -10,6 +10,7 @@ import * as anpo from './scenes/anpo.js?v=20261221-6';
 import * as yasuda from './scenes/yasuda.js?v=20261221-6';
 import * as sanrizuka from './scenes/sanrizuka.js?v=20261221-6';
 import * as kigen2600 from './scenes/kigen2600.js?v=20261221-7';
+import * as ageo from './scenes/ageo.js?v=20261221-8';
 
 export const ARTWORKS = [
   {
@@ -143,5 +144,16 @@ export const ARTWORKS = [
     ariaLabel: '紀元二千六百年式典のピクセルアニメーション',
     stillTime: 52.0,
     module: kigen2600,
+  },
+  {
+    id: 'ageo',
+    number: '13',
+    title: '上尾事件',
+    caption: 'Ageo Incident, JNR Takasaki Line 1973.03.13',
+    description:
+      '赤信号のまま動かない湘南色の高崎線電車と、ホームから線路へ溢れ出す通勤客の波。機動隊バスと大宮行き代行バスの往来を経て、夕暮れに青信号が灯る。',
+    ariaLabel: '上尾事件のピクセルアニメーション',
+    stillTime: 20.0,
+    module: ageo,
   },
 ];
