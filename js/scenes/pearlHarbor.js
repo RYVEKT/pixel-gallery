@@ -1,11 +1,11 @@
 /**
  * RYVEKT Pixel Gallery - Attack on Pearl Harbor (December 7, 1941, Oahu HST)
- * Pure ES Module Canvas 2D pixel art animation.
+ * High-impact edition: pure ES Module Canvas 2D pixel art animation.
  * All rendering is a pure function of time `t` in [0, LOOP).
  *
  * Depiction policy: Depicts only architecture, terrain, ships, aircraft,
- * smoke plumes, water columns, anti-aircraft puffs, lighting, and time progression.
- * No depictions of injured/fallen persons or violence against individuals.
+ * flags, torpedo wakes, water columns, anti-aircraft tracers/flak, smoke plumes,
+ * lighting, and time progression. No depictions of fallen/injured persons.
  */
 
 export const LOOP = 64;
@@ -14,7 +14,7 @@ const H = 120;
 const NIGHT = '#0a1230';
 const NIGHT_RGB = [0x0a, 0x12, 0x30];
 
-// 4x4 Bayer ordered dithering threshold matrix (normalized to 0..15)
+// 4x4 Bayer ordered dithering threshold matrix
 const BAYER4 = [
   [0, 8, 2, 10],
   [12, 4, 14, 6],
@@ -22,7 +22,6 @@ const BAYER4 = [
   [15, 7, 13, 5],
 ];
 
-// Deterministic hash PRNG so every pixel/particle is a pure function of (t, seed)
 function hash(n) {
   let x = (n | 0) ^ 0x9e3779b9;
   x = Math.imul(x ^ (x >>> 16), 0x21f0aaad);
@@ -41,18 +40,6 @@ function lerp(a, b, f) {
 function smoothstep(e0, e1, x) {
   const f = clamp((x - e0) / (e1 - e0));
   return f * f * (3 - 2 * f);
-}
-
-function hexToRgb(hex) {
-  const v = parseInt(hex.slice(1), 16);
-  return [(v >> 16) & 255, (v >> 8) & 255, v & 255];
-}
-
-function rgbToHex(r, g, b) {
-  const rr = Math.max(0, Math.min(255, r | 0)).toString(16).padStart(2, '0');
-  const gg = Math.max(0, Math.min(255, g | 0)).toString(16).padStart(2, '0');
-  const bb = Math.max(0, Math.min(255, b | 0)).toString(16).padStart(2, '0');
-  return `#${rr}${gg}${bb}`;
 }
 
 function lerpRgb(c1, c2, f) {
@@ -76,16 +63,6 @@ function modLoop(rawT) {
 
 /**
  * Piecewise timeline mapping t (0..64s) to Hawaii Standard Time on 1941-12-07.
- *   0.0 -> 06:00 (calm pre-dawn harbor)
- *  14.0 -> 07:45 (first wave approaching north Oahu)
- *  18.0 -> 07:55 (first wave attack begins)
- *  24.0 -> 08:10 (USS Arizona explosion)
- *  32.0 -> 08:54 (second wave attack begins)
- *  40.0 -> 09:45 (attack waning)
- *  44.0 -> 10:00 (attack concludes, Japanese planes withdrawing)
- *  54.0 -> 15:30 (afternoon drifting smoke)
- *  60.5 -> 17:55 (dusk falling)
- *  64.0 -> 18:30 (nightfall)
  */
 const CLOCK_KEYS = [
   [0, 6 * 60],
@@ -116,16 +93,16 @@ export function clockAt(rawT) {
   return `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
 }
 
-// Sky palette keyframes: [time, top, upperMid, lowerMid, horizon, waterBase, waterHighlight, mountainFar, mountainNear]
+// High-contrast Hawaiian sky/sea keyframes
 const SKY_KEYS = [
-  { t: 0.0, top: NIGHT_RGB, up: [18, 28, 66], mid: [44, 52, 92], hor: [110, 82, 94], wat: [16, 26, 56], wHi: [66, 68, 98], mFar: [28, 34, 62], mNear: [19, 25, 48] },
-  { t: 8.0, top: NIGHT_RGB, up: [30, 52, 102], mid: [96, 108, 138], hor: [228, 156, 114], wat: [28, 52, 86], wHi: [148, 118, 104], mFar: [52, 62, 92], mNear: [34, 46, 66] },
-  { t: 15.0, top: NIGHT_RGB, up: [44, 86, 146], mid: [108, 152, 198], hor: [204, 212, 214], wat: [28, 68, 108], wHi: [122, 168, 196], mFar: [64, 92, 118], mNear: [40, 68, 72] },
-  { t: 24.0, top: NIGHT_RGB, up: [46, 78, 128], mid: [118, 136, 162], hor: [198, 168, 140], wat: [32, 58, 86], wHi: [140, 126, 112], mFar: [58, 72, 92], mNear: [36, 52, 58] },
-  { t: 34.0, top: NIGHT_RGB, up: [42, 74, 122], mid: [104, 124, 150], hor: [182, 154, 132], wat: [28, 52, 78], wHi: [124, 116, 104], mFar: [52, 66, 84], mNear: [34, 48, 52] },
-  { t: 46.0, top: NIGHT_RGB, up: [46, 88, 140], mid: [112, 146, 180], hor: [196, 190, 174], wat: [30, 64, 96], wHi: [120, 152, 174], mFar: [62, 82, 104], mNear: [40, 60, 62] },
-  { t: 55.5, top: NIGHT_RGB, up: [58, 56, 104], mid: [148, 88, 96], hor: [232, 132, 86], wat: [34, 38, 70], wHi: [184, 102, 78], mFar: [56, 44, 72], mNear: [32, 28, 50] },
-  { t: 60.5, top: NIGHT_RGB, up: [22, 26, 64], mid: [66, 42, 78], hor: [148, 74, 74], wat: [16, 20, 48], wHi: [96, 54, 62], mFar: [28, 24, 52], mNear: [16, 18, 40] },
+  { t: 0.0, top: NIGHT_RGB, up: [18, 30, 72], mid: [48, 58, 106], hor: [128, 92, 104], wat: [16, 30, 68], wHi: [84, 82, 118], mFar: [28, 36, 68], mNear: [18, 28, 52] },
+  { t: 8.0, top: NIGHT_RGB, up: [28, 66, 132], mid: [96, 132, 178], hor: [244, 178, 118], wat: [24, 68, 122], wHi: [176, 146, 124], mFar: [48, 72, 108], mNear: [28, 58, 68] },
+  { t: 14.5, top: NIGHT_RGB, up: [32, 92, 172], mid: [92, 162, 224], hor: [212, 232, 244], wat: [18, 78, 138], wHi: [124, 192, 232], mFar: [52, 96, 128], mNear: [28, 74, 66] },
+  { t: 24.0, top: NIGHT_RGB, up: [42, 68, 124], mid: [132, 108, 112], hor: [232, 134, 82], wat: [26, 48, 84], wHi: [194, 112, 74], mFar: [52, 60, 82], mNear: [30, 40, 48] },
+  { t: 34.0, top: NIGHT_RGB, up: [36, 68, 126], mid: [108, 118, 146], hor: [208, 156, 122], wat: [24, 54, 92], wHi: [148, 126, 108], mFar: [48, 64, 88], mNear: [28, 44, 50] },
+  { t: 46.0, top: NIGHT_RGB, up: [38, 86, 152], mid: [106, 152, 198], hor: [210, 206, 192], wat: [22, 68, 112], wHi: [126, 168, 202], mFar: [54, 82, 112], mNear: [32, 60, 62] },
+  { t: 55.5, top: NIGHT_RGB, up: [52, 46, 102], mid: [164, 78, 88], hor: [248, 128, 68], wat: [28, 34, 72], wHi: [212, 104, 68], mFar: [52, 38, 68], mNear: [28, 22, 46] },
+  { t: 60.5, top: NIGHT_RGB, up: [20, 24, 62], mid: [66, 38, 76], hor: [158, 72, 68], wat: [16, 20, 48], wHi: [102, 52, 58], mFar: [26, 22, 50], mNear: [14, 16, 38] },
   { t: 64.0, top: NIGHT_RGB, up: NIGHT_RGB, mid: NIGHT_RGB, hor: NIGHT_RGB, wat: NIGHT_RGB, wHi: NIGHT_RGB, mFar: NIGHT_RGB, mNear: NIGHT_RGB },
 ];
 
@@ -152,7 +129,6 @@ function samplePalette(t) {
   };
 }
 
-// Color helper for pixel buffer
 function setPx(data, W, x, y, r, g, b) {
   const ix = x | 0;
   const iy = y | 0;
@@ -161,6 +137,18 @@ function setPx(data, W, x, y, r, g, b) {
   data[idx] = r;
   data[idx + 1] = g;
   data[idx + 2] = b;
+  data[idx + 3] = 255;
+}
+
+function blendPx(data, W, x, y, r, g, b, alpha) {
+  const ix = x | 0;
+  const iy = y | 0;
+  if (ix < 0 || ix >= W || iy < 0 || iy >= H) return;
+  const idx = (iy * W + ix) * 4;
+  const a = clamp(alpha);
+  data[idx] = Math.round(data[idx] * (1 - a) + r * a);
+  data[idx + 1] = Math.round(data[idx + 1] * (1 - a) + g * a);
+  data[idx + 2] = Math.round(data[idx + 2] * (1 - a) + b * a);
   data[idx + 3] = 255;
 }
 
@@ -201,179 +189,264 @@ function fillCirclePx(data, W, cx, cy, rad, rgb, ditherAlpha = 1) {
   }
 }
 
-// Mountain ridge generators (Koolau Range east/right, Waianae Range west/left)
-function koolauHeight(u) {
-  // Dramatic steep serrated volcanic peaks on the right half
-  const ridge =
-    Math.sin(u * 14.0 + 0.6) * 4.5 +
-    Math.sin(u * 29.0 + 1.2) * 2.2 +
-    Math.sin(u * 53.0) * 1.1;
-  const env = smoothstep(0.32, 0.58, u) * (1 - 0.18 * smoothstep(0.85, 1.0, u));
-  return Math.max(0, (12 + ridge) * env);
-}
-
-function waianaeHeight(u) {
-  // Broader, slightly softer range on the left half
-  const ridge =
-    Math.sin(u * 10.0 + 2.1) * 3.8 +
-    Math.sin(u * 21.0 + 0.4) * 1.8 +
-    Math.sin(u * 41.0 + 1.0) * 0.9;
-  const env = smoothstep(0.0, 0.18, u) * (1 - smoothstep(0.35, 0.62, u));
-  return Math.max(0, (11 + ridge) * env);
-}
-
-// Aircraft pixel sprites (facing left or right)
-function drawAircraft(data, W, x, y, type, dir, flash) {
-  const ix = x | 0;
-  const iy = y | 0;
-  const body = flash ? [232, 232, 224] : type === 'kate' ? [52, 66, 52] : type === 'val' ? [126, 128, 118] : [138, 142, 130];
-  const wing = [34, 42, 36];
-  const mark = [196, 46, 40]; // Hinomaru emblem accent
-  const prop = [210, 214, 218];
-
-  const s = dir >= 0 ? 1 : -1;
-  // Fuselage
-  fillRectPx(data, W, ix - 3, iy, 7, 1, body);
-  setPx(data, W, ix + s * 4, iy, prop[0], prop[1], prop[2]); // Nose / prop glint
-  setPx(data, W, ix - s * 3, iy - 1, body[0], body[1], body[2]); // Tail fin
-  setPx(data, W, ix - s * 2, iy - 1, mark[0], mark[1], mark[2]); // Marking
-  // Wings
-  if (type === 'kate') {
-    fillRectPx(data, W, ix - 1, iy - 1, 3, 1, wing);
-    setPx(data, W, ix, iy + 1, 70, 74, 78); // Torpedo silhouette underneath
-  } else if (type === 'val') {
-    fillRectPx(data, W, ix - 1, iy - 1, 2, 1, wing);
-    setPx(data, W, ix, iy + 1, wing[0], wing[1], wing[2]); // Fixed gear silhouette
-  } else {
-    setPx(data, W, ix, iy - 1, wing[0], wing[1], wing[2]);
+function drawLinePx(data, W, x0, y0, x1, y1, rgb, alpha = 1) {
+  const dx = x1 - x0;
+  const dy = y1 - y0;
+  const steps = Math.max(Math.abs(dx), Math.abs(dy), 1) | 0;
+  for (let i = 0; i <= steps; i++) {
+    const f = i / steps;
+    const px = Math.round(x0 + dx * f);
+    const py = Math.round(y0 + dy * f);
+    if (alpha >= 1) setPx(data, W, px, py, rgb[0], rgb[1], rgb[2]);
+    else blendPx(data, W, px, py, rgb[0], rgb[1], rgb[2], alpha);
   }
 }
 
-// Detailed battleship silhouette for Battleship Row
-function drawBattleship(data, W, cx, waterY, len, tilt, sinkAmt, rgbHull, rgbSuper, rgbMast, rgbDeck, hasFire, firePhase, t) {
+// Mountain ridge generators (Koolau Range east/right, Waianae Range west/left)
+function koolauHeight(u) {
+  const ridge =
+    Math.sin(u * 13.0 + 0.5) * 5.2 +
+    Math.sin(u * 27.0 + 1.1) * 2.4 +
+    Math.sin(u * 51.0) * 1.1;
+  const env = smoothstep(0.30, 0.56, u) * (1 - 0.14 * smoothstep(0.86, 1.0, u));
+  return Math.max(0, (13.5 + ridge) * env);
+}
+
+function waianaeHeight(u) {
+  const ridge =
+    Math.sin(u * 9.5 + 2.0) * 4.2 +
+    Math.sin(u * 20.0 + 0.4) * 1.9 +
+    Math.sin(u * 39.0 + 1.0) * 0.9;
+  const env = smoothstep(0.0, 0.16, u) * (1 - smoothstep(0.35, 0.62, u));
+  return Math.max(0, (11.5 + ridge) * env);
+}
+
+// Larger, unmistakable Japanese aircraft sprite with bold red Hinomaru marking
+function drawAircraft(data, W, x, y, type, dir, pitch = 0, t = 0) {
+  const ix = Math.round(x);
+  const iy = Math.round(y);
+  const s = dir >= 0 ? 1 : -1;
+  const body = type === 'kate' ? [44, 62, 46] : type === 'val' ? [184, 186, 174] : [156, 162, 150];
+  const dark = [24, 30, 28];
+  const red = [232, 34, 30]; // Bold Hinomaru red
+  const prop = [242, 246, 250];
+
+  // Speed streaks behind diving aircraft
+  if (Math.abs(pitch) > 0.25) {
+    drawLinePx(data, W, ix - s * 7, iy - Math.round(pitch * 6), ix - s * 14, iy - Math.round(pitch * 13), [240, 244, 248], 0.55);
+  }
+
+  // Main fuselage (pitched when diving)
+  for (let d = -5; d <= 5; d++) {
+    const px = ix + s * d;
+    const py = iy + Math.round(d * pitch * 0.45);
+    setPx(data, W, px, py, body[0], body[1], body[2]);
+    setPx(data, W, px, py + 1, dark[0], dark[1], dark[2]);
+  }
+  // High-contrast vertical tail fin
+  const tx = ix - s * 5;
+  const ty = iy - Math.round(5 * pitch * 0.45);
+  fillRectPx(data, W, tx, ty - 2, 2, 3, body);
+  // Spinning nose propeller glint
+  const nx = ix + s * 6;
+  const ny = iy + Math.round(6 * pitch * 0.45);
+  if (Math.sin(t * 42 + x) > -0.2) {
+    setPx(data, W, nx, ny - 1, prop[0], prop[1], prop[2]);
+    setPx(data, W, nx, ny + 2, prop[0], prop[1], prop[2]);
+  }
+  setPx(data, W, nx, ny, dark[0], dark[1], dark[2]);
+
+  // Bold wing silhouette
+  if (type === 'kate') {
+    fillRectPx(data, W, ix - 2, iy - 1, 5, 1, dark);
+    fillRectPx(data, W, ix - 1, iy - 2, 3, 1, body);
+    // Underslung torpedo silhouette
+    fillRectPx(data, W, ix - 1, iy + 2, 4, 1, [64, 70, 78]);
+  } else if (type === 'val') {
+    fillRectPx(data, W, ix - 2, iy - 1, 5, 1, dark);
+    setPx(data, W, ix, iy + 2, dark[0], dark[1], dark[2]); // Fixed gear
+  } else {
+    fillRectPx(data, W, ix - 1, iy - 1, 3, 1, dark);
+  }
+
+  // Unmistakable red Hinomaru dot on fuselage side
+  fillRectPx(data, W, ix - s * 2, iy, 2, 2, red);
+}
+
+// Waving US flag on battleship stern/aft mast
+function drawUSFlag(data, W, x, y, t) {
+  // Flagpole
+  fillRectPx(data, W, x, y - 5, 1, 7, [202, 206, 212]);
+  const w1 = Math.sin(t * 6.5 + x) > 0 ? 0 : 1;
+  // Blue canton
+  fillRectPx(data, W, x + 1, y - 5, 2, 2, [34, 62, 138]);
+  // Red & white stripes waving
+  fillRectPx(data, W, x + 3, y - 5, 3, 1, [214, 48, 44]);
+  fillRectPx(data, W, x + 3, y - 4 + w1, 3, 1, [242, 240, 232]);
+  fillRectPx(data, W, x + 1, y - 3, 5, 1, [214, 48, 44]);
+}
+
+// High-impact Battleship silhouette (1.5x larger, crisp turrets, lattice masts, US flag)
+function drawBattleship(data, W, cx, waterY, len, tilt, sinkAmt, isArizona, hasFire, fireLevel, firePhase, t) {
   const half = Math.floor(len / 2);
-  const sink = Math.floor(sinkAmt * 4.5);
+  const sink = Math.floor(sinkAmt * 5.0);
   const base = waterY - sink;
 
-  // Hull
+  const hullDark = [42, 50, 62];
+  const hullMid = [86, 98, 114];
+  const hullHi = [134, 146, 162];
+  const bootTop = [148, 44, 42]; // Anti-fouling red waterline stripe
+  const deckCol = [112, 102, 82]; // Teak deck
+  const mastCol = [166, 174, 184];
+
+  // Hull profile with clear bow flare and red boot-topping stripe
   for (let dx = -half; dx <= half; dx++) {
     const px = cx + dx;
-    const bowTaper = Math.abs(dx) > half - 4 ? (Math.abs(dx) - (half - 4)) * 0.45 : 0;
-    const tiltOff = tilt * (dx / half) * 2.5;
-    const topY = Math.round(base - 4 + bowTaper + tiltOff);
+    const edge = Math.abs(dx) - (half - 6);
+    const bowLift = edge > 0 ? edge * 0.42 : 0;
+    const tiltOff = tilt * (dx / half) * 3.0;
+    const topY = Math.round(base - 6 - bowLift * 0.25 + tiltOff);
     const botY = waterY;
     for (let py = topY; py <= botY; py++) {
       if (py >= 0 && py < H) {
-        const isDeck = py === topY;
-        const c = isDeck ? rgbDeck : rgbHull;
+        let c = hullMid;
+        if (py === topY) c = deckCol;
+        else if (py === topY + 1) c = hullHi;
+        else if (py >= waterY - 1) c = bootTop;
+        else if (py >= topY + 4) c = hullDark;
         setPx(data, W, px, py, c[0], c[1], c[2]);
       }
     }
   }
 
-  // Forward & aft gun turrets
-  const turretOffsets = [-Math.floor(len * 0.31), -Math.floor(len * 0.2), Math.floor(len * 0.22), Math.floor(len * 0.32)];
-  for (const off of turretOffsets) {
-    const tx = cx + off;
-    const tiltOff = Math.round(tilt * (off / half) * 2.5);
-    fillRectPx(data, W, tx - 1, base - 6 + tiltOff, 3, 2, rgbSuper);
-    // Gun barrels
-    const dir = off < 0 ? -1 : 1;
-    setPx(data, W, tx + dir * 2, base - 6 + tiltOff, rgbMast[0], rgbMast[1], rgbMast[2]);
+  // Forward & aft main battery turrets (bold silhouette with long gun barrels)
+  const turretSpecs = [
+    { off: -0.34, dir: -1, elev: 0 },
+    { off: -0.22, dir: -1, elev: 1 },
+    { off: 0.23, dir: 1, elev: 1 },
+    { off: 0.35, dir: 1, elev: 0 },
+  ];
+  for (const ts of turretSpecs) {
+    const tx = cx + Math.round(len * ts.off);
+    const tiltOff = Math.round(tilt * (ts.off * 2) * 3.0);
+    const ty = base - 8 - ts.elev + tiltOff;
+    fillRectPx(data, W, tx - 2, ty, 5, 3, hullHi);
+    fillRectPx(data, W, tx - 2, ty + 2, 5, 1, hullDark);
+    // Twin gun barrels
+    fillRectPx(data, W, tx + ts.dir * 3, ty, 3, 1, mastCol);
   }
 
-  // Central superstructure, funnel & cage masts
-  const sx = cx - Math.floor(len * 0.06);
-  const sLen = Math.max(7, Math.floor(len * 0.22));
-  fillRectPx(data, W, sx, base - 8, sLen, 4, rgbSuper);
-  fillRectPx(data, W, sx + 2, base - 11, Math.max(4, sLen - 4), 3, rgbSuper);
+  // Central superstructure bridge & funnel
+  const sLen = Math.max(11, Math.round(len * 0.26));
+  const sx = cx - Math.floor(sLen / 2);
+  fillRectPx(data, W, sx, base - 11, sLen, 5, hullMid);
+  fillRectPx(data, W, sx + 2, base - 14, sLen - 4, 3, hullHi);
+  // Dark bridge portholes / shadow band
+  fillRectPx(data, W, sx + 3, base - 13, sLen - 6, 1, [26, 32, 42]);
   // Funnel
-  fillRectPx(data, W, cx + 1, base - 12, 3, 4, rgbHull);
-  // Lattice masts (characteristic 1941 US battleship silhouette)
-  const mast1 = cx - Math.floor(len * 0.14);
-  const mast2 = cx + Math.floor(len * 0.12);
-  for (let my = 1; my <= 15; my++) {
-    const py = base - 5 - my;
-    if (py < waterY - 1) {
-      setPx(data, W, mast1, py, rgbMast[0], rgbMast[1], rgbMast[2]);
-      if (my === 11 || my === 14) {
-        setPx(data, W, mast1 - 1, py, rgbMast[0], rgbMast[1], rgbMast[2]);
-        setPx(data, W, mast1 + 1, py, rgbMast[0], rgbMast[1], rgbMast[2]);
+  fillRectPx(data, W, cx + 1, base - 17, 4, 6, hullDark);
+  fillRectPx(data, W, cx + 1, base - 17, 4, 1, [24, 28, 36]);
+
+  // Iconic twin lattice/cage masts (taller and crisper)
+  const mastH = isArizona ? 22 : 18;
+  const m1 = cx - Math.round(len * 0.14);
+  const m2 = cx + Math.round(len * 0.13);
+  for (let my = 1; my <= mastH; my++) {
+    const py = base - 7 - my;
+    if (py < waterY - 1 && py >= 4) {
+      setPx(data, W, m1, py, mastCol[0], mastCol[1], mastCol[2]);
+      if (my % 3 === 0 && my < mastH - 4) setPx(data, W, m1 - 1, py, hullDark[0], hullDark[1], hullDark[2]);
+      if (my === mastH - 5 || my === mastH - 1) {
+        fillRectPx(data, W, m1 - 2, py, 5, 1, mastCol); // Fighting top / crow's nest
       }
-      if (my <= 12) {
-        setPx(data, W, mast2, py, rgbMast[0], rgbMast[1], rgbMast[2]);
-        if (my === 9) {
-          setPx(data, W, mast2 - 1, py, rgbMast[0], rgbMast[1], rgbMast[2]);
-          setPx(data, W, mast2 + 1, py, rgbMast[0], rgbMast[1], rgbMast[2]);
+      if (my <= mastH - 3) {
+        setPx(data, W, m2, py, mastCol[0], mastCol[1], mastCol[2]);
+        if (my === mastH - 7 || my === mastH - 3) {
+          fillRectPx(data, W, m2 - 1, py, 3, 1, mastCol);
         }
       }
     }
   }
 
-  // Waterline glow / flames (no people depicted)
-  if (hasFire) {
-    const flicker = 0.75 + 0.25 * Math.sin(t * 14 + firePhase * 7);
-    const rOuter = 2.5 + flicker * 1.8;
-    const orange = [226, 98, 28];
-    const yellow = [248, 188, 64];
-    fillCirclePx(data, W, cx + Math.sin(firePhase * 3) * 2, base - 5, rOuter, orange, 0.85);
-    fillCirclePx(data, W, cx + Math.sin(firePhase * 3) * 2, base - 6, rOuter * 0.55, yellow, 0.9);
+  // Waving US flag on aft mast / stern
+  if (sinkAmt < 0.85) {
+    drawUSFlag(data, W, m2, base - 7 - (mastH - 4), t);
+  }
+
+  // Intense waterline fires (orange / yellow / white core)
+  if (hasFire && fireLevel > 0.12) {
+    const flick = 0.72 + 0.28 * Math.sin(t * 16 + firePhase * 5.2);
+    const r = (isArizona ? 5.2 : 3.2) * fireLevel + flick * 2.2;
+    const fx = cx + Math.sin(firePhase * 2.3 + t * 2.5) * 2.2;
+    const fy = base - 7;
+    fillCirclePx(data, W, fx, fy, r * 1.15, [196, 42, 24], 0.8);
+    fillCirclePx(data, W, fx, fy - 1, r * 0.85, [242, 108, 28], 0.9);
+    fillCirclePx(data, W, fx, fy - 1.5, r * 0.5, [255, 214, 78], 1);
   }
 }
 
-// Ford Island control tower (red & white checkerboard Historic S84 Tower)
+// Ford Island red-and-white checkerboard Historic S84 Control Tower (larger & sharper)
 function drawFordIslandTower(data, W, x, baseY) {
   // Hangar silhouette beside tower
-  fillRectPx(data, W, x - 14, baseY - 5, 11, 5, [58, 64, 72]);
-  fillRectPx(data, W, x - 13, baseY - 6, 9, 1, [82, 88, 96]);
-  // Tower shaft (red & white checkerboard)
-  for (let row = 0; row < 12; row++) {
+  fillRectPx(data, W, x - 20, baseY - 7, 16, 7, [54, 62, 74]);
+  fillRectPx(data, W, x - 19, baseY - 8, 14, 1, [96, 106, 120]);
+  // Hangar door recess
+  fillRectPx(data, W, x - 17, baseY - 4, 10, 4, [28, 34, 42]);
+
+  // Bold red & white checkerboard shaft
+  for (let row = 0; row < 16; row++) {
     const py = baseY - 1 - row;
-    const isRed = ((row >> 1) & 1) === 0;
-    const c1 = isRed ? [184, 52, 46] : [222, 222, 214];
-    const c2 = isRed ? [222, 222, 214] : [184, 52, 46];
-    setPx(data, W, x, py, c1[0], c1[1], c1[2]);
-    setPx(data, W, x + 1, py, c2[0], c2[1], c2[2]);
-    setPx(data, W, x + 2, py, c1[0], c1[1], c1[2]);
+    const band = Math.floor(row / 3) & 1;
+    for (let dx = 0; dx < 5; dx++) {
+      const check = (dx >> 1) & 1;
+      const isRed = (band ^ check) === 0;
+      const c = isRed ? [216, 42, 38] : [242, 240, 232];
+      setPx(data, W, x + dx, py, c[0], c[1], c[2]);
+    }
   }
   // Observation cab
-  fillRectPx(data, W, x - 1, baseY - 14, 5, 2, [216, 216, 208]);
-  setPx(data, W, x, baseY - 13, 34, 48, 70);
-  setPx(data, W, x + 2, baseY - 13, 34, 48, 70);
+  fillRectPx(data, W, x - 1, baseY - 19, 7, 3, [240, 238, 230]);
+  fillRectPx(data, W, x, baseY - 18, 5, 1, [24, 44, 72]);
   // Roof & beacon
-  fillRectPx(data, W, x - 1, baseY - 15, 5, 1, [160, 48, 42]);
-  setPx(data, W, x + 1, baseY - 16, 232, 204, 128);
+  fillRectPx(data, W, x - 1, baseY - 20, 7, 1, [196, 38, 34]);
+  setPx(data, W, x + 2, baseY - 22, 255, 224, 128);
 }
 
-// Rising smoke plume driven purely by t
-function drawSmokePlume(data, W, baseX, baseY, t, startT, intensity, windDir, seed) {
+// High-contrast billowing black smoke plume with fiery underside lighting
+function drawSmokePlume(data, W, baseX, baseY, t, startT, intensity, windDir, seed, isHero) {
   if (t < startT || intensity <= 0.01) return;
   const age = t - startT;
-  const puffs = Math.floor(14 + intensity * 18);
-  const darkSmoke = [22, 22, 26];
-  const midSmoke = [44, 42, 46];
-  const lightSmoke = [76, 72, 74];
-  const litEdge = [174, 88, 46];
+  const puffs = Math.floor((isHero ? 26 : 16) + intensity * 16);
+  const coreBlack = [12, 12, 16];
+  const deepGrey = [28, 28, 34];
+  const edgeGrey = [58, 56, 62];
+  const emberGlow = [228, 86, 26];
+  const hotGlow = [252, 164, 52];
 
   for (let i = 0; i < puffs; i++) {
     const frac = i / puffs;
-    const hAge = Math.min(age, 18);
-    const maxLift = 12 + hAge * 3.1 * (0.55 + intensity * 0.55);
+    const hAge = Math.min(age, 16);
+    const maxLift = (isHero ? 22 : 14) + hAge * (isHero ? 4.4 : 3.2) * (0.6 + intensity * 0.55);
     const rise = frac * maxLift;
-    const wobble = Math.sin(t * 1.4 + i * 0.9 + seed) * (1.2 + frac * 3.5);
-    const drift = Math.pow(frac, 1.35) * windDir * (14 + hAge * 1.8) + wobble;
+    const wobble = Math.sin(t * 1.5 + i * 0.8 + seed) * (1.5 + frac * 4.0);
+    const drift = Math.pow(frac, 1.25) * windDir * (isHero ? 44 : 26) + wobble;
     const px = baseX + drift;
     const py = baseY - rise;
-    const rad = (2.0 + frac * (7.5 + intensity * 5.0)) * (0.85 + 0.15 * Math.sin(t * 1.8 + i + seed));
+    const rad = (isHero ? 4.0 : 2.6) + frac * (isHero ? 13.5 : 8.0) * (0.8 + intensity * 0.35);
 
-    if (py + rad < 4 || py - rad > H) continue;
-    const col = frac < 0.25 ? darkSmoke : frac < 0.65 ? midSmoke : lightSmoke;
-    const alpha = clamp((1 - frac * 0.52) * intensity);
+    if (py + rad < 3 || py - rad > H) continue;
+    const col = frac < 0.38 ? coreBlack : frac < 0.72 ? deepGrey : edgeGrey;
+    const alpha = clamp((1 - frac * 0.36) * (0.82 + 0.18 * intensity));
     fillCirclePx(data, W, px, py, rad, col, alpha);
 
-    // Warm fire reflection on underside near origin
-    if (frac < 0.22 && intensity > 0.35) {
-      fillCirclePx(data, W, px + (hash(i + seed * 17) - 0.5) * 3, py + 1, rad * 0.5, litEdge, 0.45 * intensity);
+    // High-contrast fiery underside reflection near base of plume
+    if (frac < 0.28 && intensity > 0.3) {
+      const gx = px + (hash(i + seed * 19) - 0.5) * 4;
+      const gy = py + rad * 0.28;
+      fillCirclePx(data, W, gx, gy, rad * 0.55, emberGlow, 0.7 * intensity);
+      if (isHero && frac < 0.14) {
+        fillCirclePx(data, W, gx, gy + 1, rad * 0.3, hotGlow, 0.85 * intensity);
+      }
     }
   }
 }
@@ -401,276 +474,305 @@ export function createScene(canvas) {
     const data = imgData.data;
     const pal = samplePalette(t);
 
-    const horizonY = 66;
-    const waterTop = 66;
-    const fordY = 72;
+    const horizonY = 64;
+    const waterTop = 64;
+    const fordY = 71;
+    const rowY = 89;
 
-    // 1. Sky with 4x4 Bayer dithering; top edge locked to NIGHT (#0a1230)
+    // Event curves (pure functions of t)
+    const wave1 = smoothstep(14.5, 16.5, t) * (1 - smoothstep(28.5, 31.0, t));
+    const wave2 = smoothstep(31.0, 33.0, t) * (1 - smoothstep(42.0, 44.5, t));
+    const activeRaid = Math.max(wave1, wave2);
+    const arizonaBlast = smoothstep(23.4, 24.1, t) * (1 - smoothstep(26.2, 29.0, t));
+    const shawBlast = smoothstep(36.0, 36.6, t) * (1 - smoothstep(38.5, 40.5, t));
+    const blastFlash = Math.max(arizonaBlast * 0.65, shawBlast * 0.28);
+
+    // 1. Sky with 4x4 Bayer dithering; top 3 rows locked to NIGHT (#0a1230)
     for (let y = 0; y < horizonY; y++) {
       const f = y / (horizonY - 1);
       let c0, c1, lf;
-      if (f < 0.25) {
-        c0 = pal.top; c1 = pal.up; lf = f / 0.25;
-      } else if (f < 0.62) {
-        c0 = pal.up; c1 = pal.mid; lf = (f - 0.25) / 0.37;
+      if (f < 0.24) {
+        c0 = pal.top; c1 = pal.up; lf = f / 0.24;
+      } else if (f < 0.60) {
+        c0 = pal.up; c1 = pal.mid; lf = (f - 0.24) / 0.36;
       } else {
-        c0 = pal.mid; c1 = pal.hor; lf = (f - 0.62) / 0.38;
+        c0 = pal.mid; c1 = pal.hor; lf = (f - 0.60) / 0.40;
+      }
+      if (blastFlash > 0.05 && f > 0.35) {
+        c0 = lerpRgb(c0, [218, 84, 34], blastFlash * 0.45);
+        c1 = lerpRgb(c1, [246, 128, 42], blastFlash * 0.65);
       }
       for (let x = 0; x < W; x++) {
-        // Lock very top rows to NIGHT for seamless gallery edge
         const rgb = y < 3 ? NIGHT_RGB : bayerPick(x, y, lf, c0, c1);
         setPx(data, W, x, y, rgb[0], rgb[1], rgb[2]);
       }
     }
 
-    // 2. Subtle pre-dawn / dusk stars (only visible when sky is dark)
+    // 2. Pre-dawn / dusk stars
     const starVis = clamp(1 - smoothstep(4, 12, t) + smoothstep(56, 61, t));
     if (starVis > 0.05) {
-      for (let i = 0; i < 28; i++) {
+      for (let i = 0; i < 30; i++) {
         const sx = Math.floor(hash(i * 31 + 3) * W);
-        const sy = 5 + Math.floor(hash(i * 47 + 7) * 34);
+        const sy = 5 + Math.floor(hash(i * 47 + 7) * 32);
         const twinkle = 0.6 + 0.4 * Math.sin(t * 2.5 + i * 1.9);
         if (starVis * twinkle > 0.45) {
-          const b = Math.round(180 + 70 * twinkle);
-          setPx(data, W, sx, sy, b - 15, b - 5, b);
+          const b = Math.round(188 + 64 * twinkle);
+          setPx(data, W, sx, sy, b - 12, b - 4, b);
         }
       }
     }
 
-    // 3. Sun disk (rising near east / Koolau side in morning, setting west / Waianae side at dusk)
+    // 3. Morning / sunset sun disk
     if (t >= 6 && t <= 16) {
-      const sunProg = (t - 6) / 10;
-      const sx = Math.round(W * 0.78);
-      const sy = Math.round(lerp(horizonY + 2, horizonY - 22, sunProg));
-      fillCirclePx(data, W, sx, sy, 5.5, [252, 206, 134], 0.9);
-      fillCirclePx(data, W, sx, sy, 3.8, [255, 240, 200], 1);
+      const p = (t - 6) / 10;
+      const sx = Math.round(W * 0.80);
+      const sy = Math.round(lerp(horizonY + 2, horizonY - 24, p));
+      fillCirclePx(data, W, sx, sy, 6.2, [252, 206, 134], 0.9);
+      fillCirclePx(data, W, sx, sy, 4.2, [255, 244, 206], 1);
     } else if (t >= 52 && t <= 61) {
-      const sunProg = (t - 52) / 9;
-      const sx = Math.round(W * 0.19);
-      const sy = Math.round(lerp(horizonY - 20, horizonY + 3, sunProg));
-      fillCirclePx(data, W, sx, sy, 6, [242, 126, 64], 0.9);
-      fillCirclePx(data, W, sx, sy, 4, [255, 198, 118], 1);
+      const p = (t - 52) / 9;
+      const sx = Math.round(W * 0.18);
+      const sy = Math.round(lerp(horizonY - 22, horizonY + 3, p));
+      fillCirclePx(data, W, sx, sy, 6.5, [248, 114, 52], 0.92);
+      fillCirclePx(data, W, sx, sy, 4.2, [255, 204, 118], 1);
     }
 
-    // 4. Oahu trade-wind cumulus clouds (drifting slowly left-to-right)
-    const cloudTint = t > 50 ? [184, 112, 98] : t < 10 ? [126, 108, 126] : [224, 224, 220];
-    const cloudShade = t > 50 ? [108, 62, 74] : [142, 152, 170];
+    // 4. Oahu trade-wind cumulus clouds
+    const cloudTint = t > 50 ? [196, 114, 92] : t < 10 ? [136, 114, 136] : [238, 242, 244];
+    const cloudShade = t > 50 ? [108, 56, 70] : [132, 152, 178];
     for (let i = 0; i < 6; i++) {
-      const baseCx = ((hash(i * 19 + 5) * W + t * (0.45 + (i % 3) * 0.15)) % (W + 36)) - 18;
-      const cy = 22 + (i % 3) * 9 + Math.floor(hash(i * 11) * 5);
-      const cw = 12 + (i % 3) * 5;
+      const baseCx = ((hash(i * 19 + 5) * W + t * (0.45 + (i % 3) * 0.15)) % (W + 40)) - 20;
+      const cy = 20 + (i % 3) * 8 + Math.floor(hash(i * 11) * 5);
+      const cw = 14 + (i % 3) * 5;
       fillCirclePx(data, W, baseCx, cy, cw * 0.34, cloudShade, 0.72);
-      fillCirclePx(data, W, baseCx - 3, cy - 1, cw * 0.28, cloudTint, 0.78);
-      fillCirclePx(data, W, baseCx + 4, cy - 1, cw * 0.26, cloudTint, 0.78);
+      fillCirclePx(data, W, baseCx - 3, cy - 1, cw * 0.28, cloudTint, 0.82);
+      fillCirclePx(data, W, baseCx + 4, cy - 1, cw * 0.26, cloudTint, 0.82);
     }
 
-    // 5. Mountain backdrops: Waianae Range (west/left) & Koolau Range (east/right)
+    // 5. Mountain backdrops: Waianae Range (left) & Koolau Range (right)
     for (let x = 0; x < W; x++) {
       const u = x / W;
-      const hW = Math.round(waianaeHeight(u));
-      const hK = Math.round(koolauHeight(u));
-      const peak = Math.max(hW, hK);
+      const peak = Math.max(Math.round(waianaeHeight(u)), Math.round(koolauHeight(u)));
       for (let py = horizonY - peak; py < horizonY; py++) {
-        const shade = py < horizonY - peak + 2 ? pal.mFar : pal.mNear;
+        const shade = py < horizonY - peak + 3 ? pal.mFar : pal.mNear;
         setPx(data, W, x, py, shade[0], shade[1], shade[2]);
       }
     }
 
-    // 6. Calm Pearl Harbor water base + horizon ripples
+    // 6. Pearl Harbor water surface (with blast glow reflection across harbor)
     for (let y = waterTop; y < H; y++) {
       const wf = (y - waterTop) / (H - waterTop);
-      const base = lerpRgb(pal.wHi, pal.wat, Math.pow(wf, 0.65));
+      let base = lerpRgb(pal.wHi, pal.wat, Math.pow(wf, 0.6));
+      if (blastFlash > 0.05) {
+        base = lerpRgb(base, [224, 92, 32], blastFlash * (0.55 - wf * 0.3));
+      }
       for (let x = 0; x < W; x++) {
-        const wave = Math.sin(x * 0.18 + t * 1.4 + y * 0.7) * Math.cos(x * 0.05 - t * 0.6 + y * 0.3);
+        const wave = Math.sin(x * 0.19 + t * 1.6 + y * 0.7) * Math.cos(x * 0.05 - t * 0.7 + y * 0.3);
         let c = base;
-        if (wave > 0.68) c = lerpRgb(base, pal.wHi, 0.35);
-        else if (wave < -0.72) c = lerpRgb(base, NIGHT_RGB, 0.25);
+        if (wave > 0.65) c = lerpRgb(base, pal.wHi, 0.38);
+        else if (wave < -0.72) c = lerpRgb(base, NIGHT_RGB, 0.26);
         setPx(data, W, x, y, c[0], c[1], c[2]);
       }
     }
 
-    // 7. Distant Ford Island landmass & red-white checkerboard control tower
-    const fordLeft = Math.round(W * 0.16);
-    const fordRight = Math.round(W * 0.84);
+    // 7. Ford Island landmass & prominent red-white checkerboard control tower
+    const fordLeft = Math.round(W * 0.12);
+    const fordRight = Math.round(W * 0.88);
     for (let x = fordLeft; x <= fordRight; x++) {
       const edge = Math.min(x - fordLeft, fordRight - x);
-      const landH = edge < 5 ? Math.ceil(edge * 0.6) : 3;
-      fillRectPx(data, W, x, fordY - landH, 1, landH + 1, [48, 62, 48]);
-      // Subtle sandy shoreline strip
-      setPx(data, W, x, fordY, 96, 92, 74);
+      const landH = edge < 6 ? Math.ceil(edge * 0.65) : 4;
+      fillRectPx(data, W, x, fordY - landH, 1, landH + 1, [42, 62, 46]);
+      setPx(data, W, x, fordY, 114, 108, 86);
     }
-    // Palm silhouettes along Ford Island
-    for (let i = 0; i < 8; i++) {
-      const px = Math.round(W * (0.20 + i * 0.082));
-      if (Math.abs(px - Math.round(W * 0.44)) < 18) continue;
-      fillRectPx(data, W, px, fordY - 6, 1, 4, [38, 44, 34]);
-      fillRectPx(data, W, px - 2, fordY - 7, 5, 1, [42, 62, 40]);
+    drawFordIslandTower(data, W, Math.round(W * 0.26), fordY - 2);
+
+    // 8. White torpedo wakes racing straight toward Battleship Row during attacks
+    if (activeRaid > 0.1) {
+      const wakeTargets = [0.22, 0.50, 0.78];
+      for (let i = 0; i < wakeTargets.length; i++) {
+        const cyc = 2.8 + i * 0.55;
+        const p = ((t + i * 1.07) % cyc) / cyc;
+        const tx = Math.round(W * wakeTargets[i]);
+        const startX = tx - 26 + i * 12;
+        const startY = H - 10;
+        const curX = Math.round(lerp(startX, tx, p));
+        const curY = Math.round(lerp(startY, rowY + 3, p));
+        drawLinePx(data, W, startX, startY, curX, curY, [238, 248, 255], 0.85 * activeRaid);
+        drawLinePx(data, W, startX + 1, startY, curX + 1, curY, [186, 222, 246], 0.55 * activeRaid);
+        // Leading foam head
+        fillCirclePx(data, W, curX, curY, 1.3, [255, 255, 255], activeRaid);
+      }
     }
-    drawFordIslandTower(data, W, Math.round(W * 0.44), fordY - 2);
 
-    // 8. Attack intensity curves (pure functions of t)
-    const wave1 = smoothstep(16.0, 18.0, t) * (1 - smoothstep(28.0, 31.0, t));
-    const wave2 = smoothstep(31.0, 33.0, t) * (1 - smoothstep(42.0, 44.5, t));
-    const activeRaid = Math.max(wave1, wave2);
-    const arizonaBlast = smoothstep(23.6, 24.3, t) * (1 - smoothstep(25.8, 28.0, t));
-    const shawBlast = smoothstep(36.0, 36.6, t) * (1 - smoothstep(38.2, 40.0, t));
+    // 9. Larger Battleship Row (USS Oklahoma left, HERO USS Arizona center, USS Nevada right)
+    const heroLen = Math.max(38, Math.round(W * 0.25));
+    const sideLen = Math.max(28, Math.round(W * 0.18));
 
-    const smokeArizona = smoothstep(23.8, 25.0, t) * (1 - smoothstep(58.5, 62.5, t));
-    const smokeOklahoma = smoothstep(19.5, 22.0, t) * (1 - smoothstep(56.0, 62.0, t));
-    const smokeWestVa = smoothstep(20.5, 23.0, t) * (1 - smoothstep(57.0, 62.0, t));
-    const smokeCalifornia = smoothstep(22.0, 25.0, t) * (1 - smoothstep(55.0, 62.0, t));
-    const smokeNevada = smoothstep(32.5, 35.0, t) * (1 - smoothstep(56.0, 62.0, t));
-
-    // 9. Battleship Row (moored along Ford Island SE side, proportional to W)
-    const hullCol = [74, 82, 92];
-    const superCol = [104, 112, 122];
-    const mastCol = [132, 138, 146];
-    const deckCol = [86, 82, 74];
-    const shipLen = Math.max(22, Math.round(W * 0.135));
-    const rowY = 84;
+    const smokeArizona = smoothstep(23.5, 24.8, t) * (1 - smoothstep(58.5, 62.5, t));
+    const smokeOklahoma = smoothstep(18.5, 21.5, t) * (1 - smoothstep(56.0, 62.0, t));
+    const smokeNevada = smoothstep(32.0, 35.0, t) * (1 - smoothstep(56.0, 62.0, t));
 
     const ships = [
-      { id: 'california', u: 0.15, y: rowY + 8, tilt: -0.25 * smoothstep(21, 32, t), sink: 0.45 * smoothstep(21, 38, t), fire: smokeCalifornia },
-      { id: 'oklahoma', u: 0.30, y: rowY + 3, tilt: 0.85 * smoothstep(19, 28, t), sink: 0.72 * smoothstep(19, 31, t), fire: smokeOklahoma },
-      { id: 'westva', u: 0.46, y: rowY + 5, tilt: 0.1 * smoothstep(20, 30, t), sink: 0.65 * smoothstep(20, 35, t), fire: smokeWestVa },
-      { id: 'arizona', u: 0.62, y: rowY + 4, tilt: -0.18 * smoothstep(24, 34, t), sink: 0.78 * smoothstep(24, 32, t), fire: smokeArizona },
-      // USS Nevada moves slightly right during Wave 2
-      { id: 'nevada', u: 0.79 + 0.05 * smoothstep(31, 41, t), y: rowY + 7, tilt: 0.12 * smoothstep(33, 42, t), sink: 0.25 * smoothstep(33, 43, t), fire: smokeNevada },
+      { id: 'oklahoma', u: 0.20, y: rowY + 4, len: sideLen, tilt: 0.72 * smoothstep(18, 28, t), sink: 0.65 * smoothstep(18, 31, t), hero: false, fire: smokeOklahoma },
+      { id: 'arizona', u: 0.52, y: rowY + 1, len: heroLen, tilt: -0.2 * smoothstep(24, 34, t), sink: 0.72 * smoothstep(24, 33, t), hero: true, fire: smokeArizona },
+      { id: 'nevada', u: 0.83 + 0.04 * smoothstep(31, 41, t), y: rowY + 5, len: sideLen, tilt: 0.14 * smoothstep(33, 42, t), sink: 0.28 * smoothstep(33, 43, t), hero: false, fire: smokeNevada },
     ];
 
     for (let i = 0; i < ships.length; i++) {
       const s = ships[i];
       const cx = Math.round(W * s.u);
-      drawBattleship(
-        data, W, cx, s.y,
-        i === 3 ? shipLen + 2 : shipLen,
-        s.tilt, s.sink,
-        hullCol, superCol, mastCol, deckCol,
-        s.fire > 0.25, i * 1.7, t
-      );
+      drawBattleship(data, W, cx, s.y, s.len, s.tilt, s.sink, s.hero, s.fire > 0.2, s.fire, i * 1.9, t);
 
-      // Hull reflection in harbor water
-      const refY0 = s.y + 1;
-      for (let ry = 0; ry < 7; ry++) {
-        const py = refY0 + ry;
-        if (py >= H) break;
-        const shift = Math.round(Math.sin(t * 2.1 + py * 0.9 + i) * 1.2);
-        const span = Math.floor(shipLen * (0.45 - ry * 0.03));
+      // Bold harbor water reflections
+      for (let ry = 1; ry <= 9; ry++) {
+        const py = s.y + ry;
+        if (py >= H - 5) break;
+        const shift = Math.round(Math.sin(t * 2.4 + py * 0.85 + i) * 1.6);
+        const span = Math.floor(s.len * (0.46 - ry * 0.032));
         for (let dx = -span; dx <= span; dx += 2) {
-          const refCol = s.fire > 0.35 && ry < 4 ? [184, 88, 42] : lerpRgb(pal.wat, hullCol, 0.35 - ry * 0.04);
+          const refCol = s.fire > 0.3 && ry < 6
+            ? (ry < 3 ? [252, 168, 56] : [208, 72, 28])
+            : lerpRgb(pal.wat, [64, 76, 94], 0.42 - ry * 0.035);
           setPx(data, W, cx + dx + shift, py, refCol[0], refCol[1], refCol[2]);
         }
       }
     }
 
-    // 10. Water columns / torpedo geysers during active attacks
+    // 10. Anti-aircraft RED TRACER streaks slicing upward from battleships
+    if (activeRaid > 0.1) {
+      const tracerCount = wave2 > 0.2 ? 10 : 6;
+      for (let i = 0; i < tracerCount; i++) {
+        const shipIdx = i % ships.length;
+        const ox = Math.round(W * ships[shipIdx].u) + ((i & 1) ? 8 : -8);
+        const oy = rowY - 12;
+        const ang = -1.25 + (hash(i * 37 + Math.floor(t * 4)) - 0.5) * 1.1;
+        const prog = ((t * 2.6 + hash(i * 19)) % 1.0);
+        const len1 = prog * 54;
+        const len2 = Math.max(0, len1 - 14);
+        const x1 = ox + Math.cos(ang) * len1;
+        const y1 = oy + Math.sin(ang) * len1;
+        const x2 = ox + Math.cos(ang) * len2;
+        const y2 = oy + Math.sin(ang) * len2;
+        drawLinePx(data, W, x2, y2, x1, y1, [255, 76, 48], 0.9 * activeRaid);
+        setPx(data, W, x1, y1, 255, 236, 174);
+      }
+    }
+
+    // 11. MASSIVE white water columns erupting up to half the sky height
     if (activeRaid > 0.05) {
-      for (let g = 0; g < 6; g++) {
-        const period = 3.2 + (g % 3) * 0.7;
-        const local = ((t + g * 1.13) % period) / period;
-        if (local < 0.45) {
-          const phase = local / 0.45;
-          const colH = Math.sin(phase * Math.PI) * (12 + (g % 3) * 5) * activeRaid;
-          const gx = Math.round(W * (0.14 + g * 0.145));
-          const gy = rowY + 4 + (g % 2) * 3;
-          fillRectPx(data, W, gx - 1, gy - colH, 3, colH + 1, [206, 222, 232]);
-          fillRectPx(data, W, gx, gy - colH - 2, 1, colH + 2, [242, 248, 252]);
+      for (let g = 0; g < 5; g++) {
+        const period = 3.0 + (g % 3) * 0.65;
+        const local = ((t + g * 0.97) % period) / period;
+        if (local < 0.52) {
+          const phase = local / 0.52;
+          const colH = Math.sin(phase * Math.PI) * (36 + (g % 2) * 14) * activeRaid;
+          const gx = Math.round(W * (0.14 + g * 0.175));
+          const gy = rowY + 3 + (g % 2) * 2;
+          const colW = 2 + Math.round((1 - phase * 0.4) * 4);
+          // Outer spray
+          fillRectPx(data, W, gx - colW, gy - colH * 0.85, colW * 2 + 1, colH * 0.85 + 2, [196, 224, 242]);
+          // Bright crisp white core column
+          fillRectPx(data, W, gx - Math.floor(colW * 0.5), gy - colH, colW + 1, colH + 2, [248, 252, 255]);
+          // Explosive crown splash
+          fillCirclePx(data, W, gx, gy - colH, 3.2 + phase * 3.5, [255, 255, 255], 0.85 * (1 - phase * 0.5));
+          // Base harbor splash ring
+          fillRectPx(data, W, gx - colW - 3, gy, (colW + 3) * 2 + 1, 2, [236, 246, 255]);
         }
       }
     }
 
-    // 11. USS Arizona magazine explosion (08:10 / t=24.0) & USS Shaw drydock flash (t=36.3)
+    // 12. 08:10 USS Arizona CATACLYSMIC magazine explosion (massive fireball + column)
     if (arizonaBlast > 0.02) {
-      const ax = Math.round(W * 0.62);
-      const ay = rowY - 4;
-      const blastR = 6 + arizonaBlast * 22;
-      fillCirclePx(data, W, ax, ay - blastR * 0.45, blastR, [226, 92, 28], 0.85 * arizonaBlast);
-      fillCirclePx(data, W, ax, ay - blastR * 0.5, blastR * 0.65, [248, 186, 62], 0.92 * arizonaBlast);
-      fillCirclePx(data, W, ax, ay - blastR * 0.55, blastR * 0.32, [255, 246, 210], arizonaBlast);
+      const ax = Math.round(W * 0.52);
+      const ay = rowY - 8;
+      const blastR = 12 + arizonaBlast * 34;
+      // Outer deep crimson shock halo
+      fillCirclePx(data, W, ax, ay - blastR * 0.55, blastR * 1.15, [186, 32, 22], 0.72 * arizonaBlast);
+      // Blazing orange fireball
+      fillCirclePx(data, W, ax, ay - blastR * 0.58, blastR * 0.88, [246, 108, 26], 0.92 * arizonaBlast);
+      // Bright yellow heart
+      fillCirclePx(data, W, ax, ay - blastR * 0.62, blastR * 0.56, [255, 214, 68], 0.98 * arizonaBlast);
+      // White-hot core
+      fillCirclePx(data, W, ax, ay - blastR * 0.66, blastR * 0.28, [255, 252, 232], arizonaBlast);
+      // Reflected fire streak on water right beneath Arizona
+      for (let ry = 1; ry <= 16; ry++) {
+        const py = rowY + ry;
+        if (py >= H - 4) break;
+        const w = Math.round((1 - ry / 20) * 28 * arizonaBlast);
+        fillRectPx(data, W, ax - w, py, w * 2, 1, ry < 7 ? [255, 198, 74] : [234, 88, 28]);
+      }
     }
     if (shawBlast > 0.02) {
-      const sx = Math.round(W * 0.90);
-      const sy = fordY - 4;
-      const r = 4 + shawBlast * 12;
-      fillCirclePx(data, W, sx, sy - r * 0.4, r, [232, 108, 34], 0.8 * shawBlast);
-      fillCirclePx(data, W, sx, sy - r * 0.45, r * 0.5, [252, 218, 118], shawBlast);
+      const sx = Math.round(W * 0.88);
+      const sy = fordY - 5;
+      const r = 6 + shawBlast * 16;
+      fillCirclePx(data, W, sx, sy - r * 0.4, r, [238, 92, 26], 0.85 * shawBlast);
+      fillCirclePx(data, W, sx, sy - r * 0.45, r * 0.5, [255, 228, 126], shawBlast);
     }
 
-    // 12. Rising black smoke plumes (trade winds drift plumes west/southwest)
+    // 13. Towering pitch-black smoke plumes drifting diagonally across the sky
     const windDir = -1;
-    drawSmokePlume(data, W, W * 0.62, rowY - 3, t, 23.8, smokeArizona, windDir, 1);
-    drawSmokePlume(data, W, W * 0.30, rowY - 2, t, 19.5, smokeOklahoma * 0.82, windDir, 2);
-    drawSmokePlume(data, W, W * 0.46, rowY - 1, t, 20.5, smokeWestVa * 0.78, windDir, 3);
-    drawSmokePlume(data, W, W * 0.15, rowY + 3, t, 22.0, smokeCalifornia * 0.65, windDir, 4);
-    drawSmokePlume(data, W, W * 0.79, rowY + 1, t, 32.5, smokeNevada * 0.62, windDir, 5);
+    drawSmokePlume(data, W, W * 0.52, rowY - 6, t, 23.5, smokeArizona, windDir, 1, true);
+    drawSmokePlume(data, W, W * 0.20, rowY - 4, t, 18.5, smokeOklahoma * 0.9, windDir, 2, false);
+    drawSmokePlume(data, W, W * 0.83, rowY - 2, t, 32.0, smokeNevada * 0.8, windDir, 3, false);
 
-    // 13. Anti-aircraft flak bursts in sky (especially heavier during Wave 2)
-    const flakIntensity = wave1 * 0.45 + wave2 * 0.95;
+    // 14. Dense anti-aircraft black flak bursts blooming across the sky
+    const flakIntensity = wave1 * 0.6 + wave2 * 1.0;
     if (flakIntensity > 0.08) {
-      const burstCount = Math.round(5 + flakIntensity * 11);
+      const burstCount = Math.round(10 + flakIntensity * 16);
       for (let b = 0; b < burstCount; b++) {
-        const cyc = 1.9 + (b % 4) * 0.4;
+        const cyc = 1.6 + (b % 4) * 0.35;
         const age = ((t + hash(b * 23) * cyc) % cyc) / cyc;
-        if (age < 0.7) {
-          const fx = Math.round(W * (0.08 + hash(b * 41 + Math.floor(t / cyc)) * 0.84));
-          const fy = 10 + Math.round(hash(b * 59 + Math.floor(t / cyc)) * 42);
-          const rad = 1.2 + age * 2.2;
-          const puffCol = age < 0.14 ? [252, 222, 134] : [30, 30, 36];
-          fillCirclePx(data, W, fx, fy, rad, puffCol, clamp((1 - age) * flakIntensity));
+        if (age < 0.78) {
+          const fx = Math.round(W * (0.06 + hash(b * 41 + Math.floor(t / cyc)) * 0.88));
+          const fy = 8 + Math.round(hash(b * 59 + Math.floor(t / cyc)) * 44);
+          const rad = 1.6 + age * 3.0;
+          const puffCol = age < 0.14 ? [255, 226, 122] : [18, 18, 24];
+          fillCirclePx(data, W, fx, fy, rad, puffCol, clamp((1 - age * 0.75) * flakIntensity));
         }
       }
     }
 
-    // 14. Aircraft formations (Wave 1: 14s..30s, Wave 2: 31s..44s)
-    if (t >= 13.5 && t <= 30.5) {
-      const p = (t - 13.5) / 17.0;
-      const count = 9;
-      for (let i = 0; i < count; i++) {
-        const type = i < 4 ? 'kate' : i < 7 ? 'val' : 'zero';
-        const row = i % 3;
-        const startX = -15 - i * 16;
-        const x = startX + p * (W + 170);
+    // 15. Dynamic Japanese aircraft formations (larger, steep dive bombers + low torpedo runs)
+    if (t >= 13.0 && t <= 30.5) {
+      const p = (t - 13.0) / 17.5;
+      for (let i = 0; i < 8; i++) {
+        const type = i < 3 ? 'kate' : i < 6 ? 'val' : 'zero';
+        const startX = -20 - i * 24;
+        const x = startX + p * (W + 220);
         const y = type === 'kate'
-          ? 52 + row * 4 + Math.sin(t * 2 + i) * 1.5
+          ? 56 + (i % 3) * 4 + Math.sin(t * 2.4 + i) * 1.2 // Low torpedo run
           : type === 'val'
-            ? 26 + row * 5 + Math.sin(p * Math.PI) * 12
-            : 18 + row * 4;
-        drawAircraft(data, W, x, y, type, 1, false);
+            ? 14 + Math.sin(p * Math.PI) * 30 + (i % 2) * 8 // Steep dive arc
+            : 12 + (i % 2) * 6;
+        const pitch = type === 'val' ? 0.65 * Math.cos(p * Math.PI) : 0;
+        drawAircraft(data, W, x, y, type, 1, pitch, t);
       }
     }
     if (t >= 30.5 && t <= 44.0) {
       const p = (t - 30.5) / 13.5;
-      const count = 8;
-      for (let i = 0; i < count; i++) {
-        const type = i < 5 ? 'val' : 'zero';
-        const startX = W + 15 + i * 15;
-        const x = startX - p * (W + 160);
+      for (let i = 0; i < 7; i++) {
+        const type = i < 4 ? 'val' : 'zero';
+        const startX = W + 20 + i * 22;
+        const x = startX - p * (W + 200);
         const y = type === 'val'
-          ? 24 + (i % 3) * 6 + Math.sin(p * Math.PI) * 14
-          : 16 + (i % 2) * 5;
-        drawAircraft(data, W, x, y, type, -1, false);
+          ? 12 + Math.sin(p * Math.PI) * 28 + (i % 2) * 7
+          : 13 + (i % 2) * 6;
+        const pitch = type === 'val' ? -0.65 * Math.cos(p * Math.PI) : 0;
+        drawAircraft(data, W, x, y, type, -1, pitch, t);
       }
     }
 
-    // 15. Foreground dark harbor shoreline framing at bottom edge
-    const fgTop = H - 7;
+    // 16. Dark foreground shoreline framing
+    const fgTop = H - 5;
     for (let x = 0; x < W; x++) {
-      const hump = Math.sin(x * 0.09) > 0.5 ? 1 : 0;
+      const hump = Math.sin(x * 0.11) > 0.5 ? 1 : 0;
       for (let y = fgTop - hump; y < H; y++) {
-        setPx(data, W, x, y, 16, 20, 32);
-      }
-    }
-    // Harbor mooring buoys / channel lights
-    const buoyBlink = (Math.sin(t * 3.1) > 0.35);
-    const buoyXs = [Math.round(W * 0.08), Math.round(W * 0.92)];
-    for (const bx of buoyXs) {
-      fillRectPx(data, W, bx, H - 14, 2, 3, [44, 50, 62]);
-      if (buoyBlink) {
-        setPx(data, W, bx, H - 15, 250, 194, 94);
+        setPx(data, W, x, y, 14, 18, 30);
       }
     }
 
-    // 16. Smooth 4x4 Bayer dissolve to NIGHT (#0a1230) at loop start (t<2.0) and end (t>60.5)
+    // 17. Smooth 4x4 Bayer dissolve to NIGHT (#0a1230) at loop start (t<2.0) and end (t>60.5)
     let fade = 0;
     if (t < 2.0) fade = 1 - t / 2.0;
     else if (t > 60.5) fade = (t - 60.5) / (LOOP - 60.5);

@@ -1,5 +1,5 @@
 // sanrizuka.js — 三里塚闘争 (新東京国際空港建設反対運動 / 1971年9月〜1978年開港期を05:30〜20:30の1日として構成)
-// Pure ES Module Canvas 2D pixel-art animation for RYVEKT Pixel Gallery.
+// High-impact pure ES Module Canvas 2D pixel-art animation for RYVEKT Pixel Gallery.
 // Pure function of time t (seconds): deterministic, stateless rendering.
 
 export const LOOP = 64;
@@ -76,17 +76,17 @@ export function clockAt(rawT) {
   return `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
 }
 
-// Sky keyframes across one symbolic day on the Hokusō plateau
+// Dramatic sky progression across the Hokusō plateau (top always NIGHT #0a1230)
 const SKY_KEYS = [
-  { t: 0.0, mid: '#182442', hor: '#3c3b56', amb: 0.25 }, // 05:30 pre-dawn
-  { t: 7.0, mid: '#486085', hor: '#c8a58f', amb: 0.65 }, // ~07:08 misty sunrise
-  { t: 16.0, mid: '#5680ad', hor: '#b7c9d9', amb: 0.96 }, // ~09:15 crisp morning
-  { t: 28.0, mid: '#4c79ad', hor: '#b9cad8', amb: 1.00 }, // ~12:03 midday
-  { t: 38.0, mid: '#496c99', hor: '#d1b596', amb: 0.88 }, // ~14:24 warm afternoon
-  { t: 46.5, mid: '#4e3c63', hor: '#de784b', amb: 0.62 }, // ~16:24 vivid sunset
-  { t: 52.5, mid: '#23244b', hor: '#7a454d', amb: 0.34 }, // ~17:48 dusk twilight
-  { t: 58.0, mid: '#101936', hor: '#1e2b4a', amb: 0.18 }, // ~19:05 night
-  { t: 64.0, mid: '#0d1633', hor: '#172240', amb: 0.16 }, // 20:30 deep night
+  { t: 0.0, mid: '#142040', hor: '#3d3659', amb: 0.24 }, // 05:30 pre-dawn
+  { t: 7.0, mid: '#486694', hor: '#dbad8f', amb: 0.72 }, // misty golden sunrise
+  { t: 16.0, mid: '#4f82bd', hor: '#c4d6e8', amb: 0.98 }, // crisp blue morning
+  { t: 28.0, mid: '#4476b5', hor: '#bfd2e4', amb: 1.00 }, // vivid midday
+  { t: 38.0, mid: '#48649c', hor: '#e0b182', amb: 0.88 }, // warm afternoon
+  { t: 46.5, mid: '#4d305e', hor: '#f26f3f', amb: 0.68 }, // fiery dramatic sunset climax
+  { t: 52.5, mid: '#1f1f47', hor: '#8c3d46', amb: 0.34 }, // twilight crimson
+  { t: 57.5, mid: '#0e1736', hor: '#1d2b4f', amb: 0.16 }, // crisp night sky
+  { t: 64.0, mid: '#0c1430', hor: '#16203d', amb: 0.14 }, // 20:30 fade to NIGHT
 ];
 
 function sampleSky(t) {
@@ -108,7 +108,6 @@ function sampleSky(t) {
   };
 }
 
-// Bayer-dithered sky gradient (upper edge strictly NIGHT)
 function drawSky(ctx, W, horizonY, sky, t) {
   for (let y = 0; y < horizonY; y++) {
     if (y < 4) {
@@ -117,9 +116,9 @@ function drawSky(ctx, W, horizonY, sky, t) {
       continue;
     }
     const v = y / Math.max(1, horizonY - 1);
-    const colA = v < 0.45 ? sky.top : sky.mid;
-    const colB = v < 0.45 ? sky.mid : sky.hor;
-    const local = v < 0.45 ? v / 0.45 : (v - 0.45) / 0.55;
+    const colA = v < 0.42 ? sky.top : sky.mid;
+    const colB = v < 0.42 ? sky.mid : sky.hor;
+    const local = v < 0.42 ? v / 0.42 : (v - 0.42) / 0.58;
     for (let x = 0; x < W; x++) {
       const bayer = BAYER4[y & 3][x & 3] / 16;
       ctx.fillStyle = local > bayer ? colB : colA;
@@ -127,327 +126,392 @@ function drawSky(ctx, W, horizonY, sky, t) {
     }
   }
 
-  // Sun disc descending softly toward the west horizon
+  // Prominent sun disc sinking over the western Hokusō horizon
   if (t > 6 && t < 50) {
     const s = (t - 6) / 44;
-    const sx = Math.round(W * lerp(0.84, 0.24, s));
+    const sx = Math.round(W * lerp(0.84, 0.22, s));
     const sy = Math.round(horizonY - 8 - Math.sin(s * Math.PI) * 42);
-    const sunCol = t > 39 ? '#ffaa66' : '#fff0c4';
-    pxRect(ctx, sx - 2, sy - 2, 5, 5, sunCol);
-    pxRect(ctx, sx - 1, sy - 3, 3, 1, sunCol);
-    pxRect(ctx, sx - 1, sy + 3, 3, 1, sunCol);
-    pxRect(ctx, sx - 3, sy - 1, 1, 3, sunCol);
-    pxRect(ctx, sx + 3, sy - 1, 1, 3, sunCol);
+    const isSunset = t > 39;
+    const sunCol = isSunset ? '#ff944d' : '#fff3c4';
+    pxRect(ctx, sx - 3, sy - 3, 7, 7, sunCol);
+    pxRect(ctx, sx - 2, sy - 4, 5, 1, sunCol);
+    pxRect(ctx, sx - 2, sy + 4, 5, 1, sunCol);
+    pxRect(ctx, sx - 4, sy - 2, 1, 5, sunCol);
+    pxRect(ctx, sx + 4, sy - 2, 1, 5, sunCol);
   }
 
-  // Stars after twilight
+  // Stars at twilight & night
   const starAmt = Math.max(smooth(51, 56, t), (1 - smooth(0, 5.5, t)) * 0.65);
   if (starAmt > 0.1) {
-    const count = Math.floor(W * 0.18);
+    const count = Math.floor(W * 0.20);
     for (let i = 0; i < count; i++) {
       const sx = Math.floor(hash(i * 17 + 5) * W);
       const sy = 5 + Math.floor(hash(i * 29 + 11) * (horizonY * 0.5));
-      const tw = 0.5 + 0.5 * Math.sin(t * 2.0 + i * 2.1);
-      if (tw * starAmt > 0.45) {
-        pxRect(ctx, sx, sy, 1, 1, tw * starAmt > 0.78 ? '#e6eeff' : '#8598bf');
+      const tw = 0.5 + 0.5 * Math.sin(t * 2.2 + i * 2.1);
+      if (tw * starAmt > 0.44) {
+        pxRect(ctx, sx, sy, 1, 1, tw * starAmt > 0.78 ? '#ffffff' : '#94a8d4');
       }
     }
   }
 }
 
-// Drifting Hokusō plain clouds
 function drawClouds(ctx, W, sky, t) {
-  const vis = clamp((sky.amb - 0.18) / 0.8, 0, 1);
+  const vis = clamp((sky.amb - 0.16) / 0.8, 0, 1);
   if (vis < 0.08) return;
   const sunsetTint = smooth(40, 46.5, t) * (1 - smooth(49, 54, t));
-  const lit = mixHex(mixHex('#cfd9e3', '#f29e74', sunsetTint), '#313b54', 1 - vis);
-  const shd = mixHex(mixHex('#8d9fb3', '#965458', sunsetTint), '#1a2338', 1 - vis);
-  const count = Math.max(4, Math.floor(W / 60));
+  const lit = mixHex(mixHex('#dce6f2', '#ff8c59', sunsetTint), '#2c354f', 1 - vis);
+  const shd = mixHex(mixHex('#8ca1b8', '#99424b', sunsetTint), '#1a2338', 1 - vis);
+  const count = Math.max(4, Math.floor(W / 55));
 
   for (let i = 0; i < count; i++) {
-    const cw = 20 + Math.floor(hash(i * 13 + 7) * 26);
+    const cw = 22 + Math.floor(hash(i * 13 + 7) * 28);
     const ch = 4 + Math.floor(hash(i * 19 + 3) * 4);
     const span = W + cw + 30;
-    const cx = Math.floor(((hash(i * 23 + 1) * span + t * (1.2 + (i % 3) * 0.35)) % span) - cw);
-    const cy = 12 + Math.floor(hash(i * 31 + 9) * 26);
+    const cx = Math.floor(((hash(i * 23 + 1) * span + t * (1.3 + (i % 3) * 0.35)) % span) - cw);
+    const cy = 10 + Math.floor(hash(i * 31 + 9) * 24);
     pxRect(ctx, cx, cy + 2, cw, ch - 1, shd);
     pxRect(ctx, cx + 2, cy, cw - 4, ch - 2, lit);
     pxRect(ctx, cx + 5, cy - 1, Math.max(5, cw - 12), 1, lit);
   }
 }
 
-// Cedar windbreak trees (防風林・杉並木) framing the Hokusō plateau horizon
+// Tall layered cedar windbreak trees (防風林・杉並木) framing the left farmland
 function drawWindbreak(ctx, W, horizonY, sky, t) {
-  const leafDark = mixHex('#0e1c1b', '#23422b', sky.amb);
-  const leafMid = mixHex('#152925', '#345c38', sky.amb);
-  const trunk = mixHex('#171312', '#3a2d24', sky.amb);
+  const leafDark = mixHex('#0d1d18', '#1d4525', sky.amb);
+  const leafMid = mixHex('#142c22', '#356e35', sky.amb);
+  const trunk = mixHex('#171210', '#3d2c20', sky.amb);
   const leftEnd = Math.round(W * 0.44);
 
   for (let x = 2; x < leftEnd; x += 6) {
-    const h = 11 + Math.floor(hash(x * 13 + 5) * 11);
-    const sway = Math.sin(t * 1.1 + x * 0.15) > 0.78 ? 1 : 0;
-    pxRect(ctx, x + 2, horizonY - 4, 1, 5, trunk);
+    const h = 14 + Math.floor(hash(x * 13 + 5) * 14);
+    const sway = Math.sin(t * 1.15 + x * 0.15) > 0.78 ? 1 : 0;
+    pxRect(ctx, x + 2, horizonY - 5, 1, 6, trunk);
     for (let tier = 0; tier < 4; tier++) {
-      const tw = 7 - tier * 1.4;
-      const ty = horizonY - 4 - tier * Math.floor(h / 4);
+      const tw = 8 - tier * 1.6;
+      const ty = horizonY - 5 - tier * Math.floor(h / 4);
       const sx = x + 2 + (tier >= 2 ? sway : 0);
       pxRect(ctx, sx - Math.floor(tw / 2), ty, tw, Math.ceil(h / 4) + 1, tier % 2 === 0 ? leafDark : leafMid);
     }
   }
 }
 
-// Farmland on the left & Runway A under construction/operation on the right
+// Razor-sharp split terrain: vivid green farmland (left) vs long Runway A (right)
 function drawTerrain(ctx, W, horizonY, sky, lightOn, t) {
-  const splitX = Math.round(W * 0.50);
-  const soilDark = mixHex('#141210', '#4a3a2d', sky.amb);
-  const soilMid = mixHex('#1f1a15', '#6b533e', sky.amb);
-  const crop = mixHex('#14241a', '#486b3a', sky.amb);
-  const concrete = mixHex('#1f2430', '#7e838c', sky.amb);
-  const concreteDark = mixHex('#141822', '#5b6069', sky.amb);
-  const gravel = mixHex('#1a191a', '#69625a', sky.amb);
+  const splitX = Math.round(W * 0.48);
+  const soilDark = mixHex('#12100e', '#4f3b28', sky.amb);
+  const soilMid = mixHex('#1c1812', '#70553a', sky.amb);
+  const cropBright = mixHex('#12291a', '#4c8c38', sky.amb);
+  const concrete = mixHex('#1b202e', '#868b94', sky.amb);
+  const concreteDark = mixHex('#121622', '#5b6069', sky.amb);
+  const gravel = mixHex('#18171a', '#69625a', sky.amb);
 
-  // Base Hokusō farmland on left half
+  // Farmland left half
   pxRect(ctx, 0, horizonY, splitX, H - horizonY, soilMid);
-  // Perspective plowed furrows radiating slightly across the field
-  for (let i = 0; i < 9; i++) {
-    const topX = Math.round((i / 9) * splitX);
-    const botX = Math.round(lerp(-18, splitX + 12, i / 9));
+  for (let i = 0; i < 10; i++) {
+    const topX = Math.round((i / 10) * splitX);
+    const botX = Math.round(lerp(-20, splitX + 10, i / 10));
     for (let y = horizonY; y < H; y++) {
       const s = (y - horizonY) / (H - horizonY);
       const fx = Math.round(lerp(topX, botX, s));
-      pxRect(ctx, fx, y, 2, 1, i % 2 === 0 ? soilDark : crop);
+      pxRect(ctx, fx, y, 3, 1, i % 2 === 0 ? cropBright : soilDark);
     }
   }
 
-  // Airport apron / Runway A construction ground on right half
+  // Airport zone & long Runway A right half
   pxRect(ctx, splitX, horizonY, W - splitX, H - horizonY, gravel);
-  // Runway A diagonal concrete strip receding toward horizon
   for (let y = horizonY + 1; y < H; y++) {
     const s = (y - horizonY) / (H - horizonY);
-    const rx0 = Math.round(lerp(splitX + 8, splitX + 2, s));
-    const rx1 = Math.round(lerp(W - 8, W + 4, s));
+    const rx0 = Math.round(lerp(splitX + 10, splitX + 2, s));
+    const rx1 = Math.round(lerp(W - 6, W + 6, s));
     pxRect(ctx, rx0, y, rx1 - rx0, 1, concrete);
     pxRect(ctx, rx0, y, 2, 1, concreteDark);
-    // Dashed centerline markings
-    if ((y - horizonY) % 4 < 2) {
-      pxRect(ctx, Math.round((rx0 + rx1) * 0.5), y, Math.max(1, Math.round(s * 2)), 1, mixHex('#3b4252', '#e6e8ed', sky.amb));
+    // Bold dashed white centerline markings
+    if ((y - horizonY) % 5 < 3) {
+      const cw = Math.max(1, Math.round(1 + s * 2));
+      pxRect(ctx, Math.round((rx0 + rx1) * 0.5) - Math.floor(cw / 2), y, cw, 1, mixHex('#404859', '#f2f4f7', sky.amb));
     }
-    // Runway edge lights turning on at dusk/night
-    if (lightOn > 0.25 && (y - horizonY) % 5 === 0) {
-      const pulse = 0.8 + 0.2 * Math.sin(t * 4 + y);
-      if (pulse > 0.7) {
-        pxRect(ctx, rx0 + 1, y, 1, 1, '#ffe899');
-        pxRect(ctx, Math.min(W - 2, rx1 - 2), y, 1, 1, '#ffe899');
+    // Piano-key threshold markings near bottom foreground
+    if (y > H - 10 && y < H - 5 && ((y - H + 10) % 2 === 0)) {
+      pxRect(ctx, rx0 + 6, y, Math.max(4, Math.round((rx1 - rx0) * 0.25)), 1, mixHex('#4a5366', '#f2f4f7', sky.amb));
+      pxRect(ctx, rx1 - 6 - Math.max(4, Math.round((rx1 - rx0) * 0.25)), y, Math.max(4, Math.round((rx1 - rx0) * 0.25)), 1, mixHex('#4a5366', '#f2f4f7', sky.amb));
+    }
+    // Blazing runway edge & approach lights at dusk/night
+    if (lightOn > 0.2 && (y - horizonY) % 4 === 0) {
+      pxRect(ctx, rx0 + 1, y, 2, 1, '#fff09e');
+      pxRect(ctx, Math.min(W - 2, rx1 - 2), y, 2, 1, '#fff09e');
+      // Centerline green/amber lead-in lights
+      if ((y - horizonY) % 8 === 0) {
+        pxRect(ctx, Math.round((rx0 + rx1) * 0.5), y, 1, 1, y < horizonY + 14 ? '#6bff95' : '#ffcf66');
       }
     }
   }
 
-  // Boundary fence / embankment separating farmland from airport zone
-  for (let y = horizonY; y < H; y += 2) {
-    pxRect(ctx, splitX - 1, y, 2, 1, mixHex('#1d2028', '#555b66', sky.amb));
+  // Stark boundary embankment separating farmland from airport
+  for (let y = horizonY; y < H; y++) {
+    pxRect(ctx, splitX - 1, y, 2, 1, mixHex('#1a1d26', '#4c525e', sky.amb));
   }
 }
 
-// Left landmarks: farmhouse roof, Solidarity Hut (団結小屋), and tall steel lattice tower (岩山大鉄塔 motif)
+// Left Stronghold: Farmhouse, Solidarity Hut (団結小屋) with forest of red flags, and GIANT red-and-white Iwayama Tower
 function drawFarmAndTower(ctx, W, horizonY, sky, nightLamp, t) {
   const roofDark = mixHex('#171a24', '#38404d', sky.amb);
-  const wallFarm = mixHex('#241f1b', '#8e8473', sky.amb);
-  const hutWall = mixHex('#261d17', '#735840', sky.amb);
-  const hutRoof = mixHex('#2b1514', '#85382e', sky.amb);
-  const steel = mixHex('#2e3340', '#8f96a3', sky.amb);
-  const steelDark = mixHex('#1b202b', '#565d6b', sky.amb);
+  const wallFarm = mixHex('#241f1b', '#a1947e', sky.amb);
+  const hutWall = mixHex('#261d17', '#826142', sky.amb);
+  const hutRoof = mixHex('#2b1514', '#9c362c', sky.amb);
 
-  // Farmhouse tucked beside the cedar windbreak
-  const fx = Math.round(W * 0.06);
-  const fy = horizonY + 12;
-  pxRect(ctx, fx, fy - 8, 22, 8, wallFarm);
-  pxRect(ctx, fx - 2, fy - 12, 26, 4, roofDark);
-  pxRect(ctx, fx + 1, fy - 14, 20, 2, roofDark);
-  // Warm amber window light still burning at night on the farm
-  const winCol = nightLamp > 0.2 ? '#ffbf5e' : '#1b2230';
-  pxRect(ctx, fx + 4, fy - 5, 4, 3, winCol);
-  pxRect(ctx, fx + 13, fy - 5, 4, 3, winCol);
+  // Red-and-white painted steel truss colors for the iconic obstruction tower (岩山大鉄塔)
+  const steelRed = mixHex('#47191a', '#d9382e', sky.amb);
+  const steelWhite = mixHex('#383e4d', '#f0f2f5', sky.amb);
+  const steelShade = mixHex('#1e222e', '#636a78', sky.amb);
 
-  // Solidarity Hut (団結小屋)
-  const hx = Math.round(W * 0.21);
-  const hy = horizonY + 17;
-  pxRect(ctx, hx, hy - 9, 18, 9, hutWall);
-  pxRect(ctx, hx - 1, hy - 11, 20, 2, hutRoof);
-  // Painted signboard & warm doorway lamp at dusk/night
-  pxRect(ctx, hx + 2, hy - 7, 14, 2, '#e3dfd3');
-  pxRect(ctx, hx + 7, hy - 4, 4, 4, nightLamp > 0.2 ? '#ffa84a' : '#261f1a');
+  // Farmhouse beside the cedar windbreak
+  const fx = Math.round(W * 0.04);
+  const fy = horizonY + 15;
+  pxRect(ctx, fx, fy - 10, 26, 10, wallFarm);
+  pxRect(ctx, fx - 2, fy - 14, 30, 4, roofDark);
+  pxRect(ctx, fx + 2, fy - 17, 22, 3, roofDark);
+  // Warm amber window light burning steadily at night right beside the bright airport
+  const winCol = nightLamp > 0.18 ? '#ffbe4d' : '#1b2230';
+  pxRect(ctx, fx + 4, fy - 7, 5, 4, winCol);
+  pxRect(ctx, fx + 16, fy - 7, 5, 4, winCol);
+  if (nightLamp > 0.35) {
+    // Subtle warm spill onto yard
+    pxRect(ctx, fx + 3, fy + 1, 7, 2, '#694922');
+    pxRect(ctx, fx + 15, fy + 1, 7, 2, '#694922');
+  }
 
-  // Tall steel lattice obstruction tower (岩山大鉄塔 motif, ~62m symbolic scale)
+  // Solidarity Hut (団結小屋) with vivid white signboard & dense cluster of red flags
+  const hx = Math.round(W * 0.19);
+  const hy = horizonY + 20;
+  pxRect(ctx, hx, hy - 11, 22, 11, hutWall);
+  pxRect(ctx, hx - 1, hy - 14, 24, 3, hutRoof);
+  // Crisp white signboard
+  pxRect(ctx, hx + 2, hy - 10, 18, 3, '#f2efe6');
+  pxRect(ctx, hx + 4, hy - 9, 14, 1, '#26242e');
+  // Warm glowing doorway lantern
+  pxRect(ctx, hx + 9, hy - 5, 4, 5, nightLamp > 0.18 ? '#ffad42' : '#261f1a');
+  // Forest of fluttering red flags on the Solidarity Hut roof
+  for (let i = 0; i < 3; i++) {
+    const rfx = hx + 3 + i * 7;
+    const wave = Math.sin(t * 5.2 + i * 1.4) > 0 ? 0 : 1;
+    pxRect(ctx, rfx, hy - 24, 1, 10, '#857d70');
+    pxRect(ctx, rfx + 1, hy - 24 + wave, 6, 4, i === 1 ? '#e0352b' : '#c92e26');
+  }
+
+  // COLOSSAL Red-and-White Steel Lattice Obstruction Tower (岩山大鉄塔 motif, soaring near top edge!)
   const tx = Math.round(W * 0.34);
-  const tBaseY = horizonY + 8;
-  const tTopY = 20;
+  const tBaseY = horizonY + 10;
+  const tTopY = 7;
   const tH = tBaseY - tTopY;
   for (let y = tTopY; y <= tBaseY; y++) {
     const s = (y - tTopY) / tH;
-    const halfW = Math.round(lerp(2, 9, s));
-    pxRect(ctx, tx - halfW, y, 1, 1, steel);
-    pxRect(ctx, tx + halfW, y, 1, 1, steel);
-    // Horizontal crossbars and diagonal X-bracing
-    if ((y - tTopY) % 6 === 0) {
-      pxRect(ctx, tx - halfW, y, halfW * 2 + 1, 1, steelDark);
-    } else if ((y - tTopY) % 6 === 3) {
-      const mid = Math.round(halfW * 0.5);
-      pxRect(ctx, tx - mid, y, 1, 1, steelDark);
-      pxRect(ctx, tx + mid, y, 1, 1, steelDark);
+    const halfW = Math.round(lerp(3, 12, s));
+    const band = Math.floor((y - tTopY) / 11) % 2;
+    const col = band === 0 ? steelRed : steelWhite;
+    // Thick outer steel legs
+    pxRect(ctx, tx - halfW, y, 2, 1, col);
+    pxRect(ctx, tx + halfW - 1, y, 2, 1, col);
+    // Crisp horizontal crossbars
+    if ((y - tTopY) % 7 === 0) {
+      pxRect(ctx, tx - halfW, y, halfW * 2 + 1, 1, col);
+    } else {
+      // Diagonal X-truss lacing
+      const diag = ((y - tTopY) % 7) / 7;
+      const dx1 = Math.round(lerp(-halfW, halfW, diag));
+      const dx2 = Math.round(lerp(halfW, -halfW, diag));
+      pxRect(ctx, tx + dx1, y, 1, 1, steelShade);
+      pxRect(ctx, tx + dx2, y, 1, 1, steelShade);
     }
   }
-  // Upper platform & fluttering resistance banner on the tower
-  pxRect(ctx, tx - 5, tTopY + 12, 11, 2, steel);
-  const wave = Math.sin(t * 4.2) > 0 ? 0 : 1;
-  pxRect(ctx, tx + 3, tTopY + 4 + wave, 8, 4, '#c73a32');
-  // Red aviation obstruction beacon blinking at the apex
-  const blink = Math.sin(t * 5.0) > 0.0;
-  pxRect(ctx, tx, tTopY - 3, 1, 3, steel);
-  pxRect(ctx, tx, tTopY - 4, 1, 1, blink ? '#ff4236' : '#5e1a18');
+  // Upper steel lookout platform & large fluttering red flag
+  pxRect(ctx, tx - 7, tTopY + 13, 15, 2, steelWhite);
+  const twave = Math.sin(t * 5.8) > 0 ? 0 : 1;
+  pxRect(ctx, tx + 3, tTopY + 4 + twave, 12, 5, '#e02f26');
+  pxRect(ctx, tx + 11, tTopY + 5 + twave, 4, 4, '#ab1f18');
+  // Blinking bright red aviation warning beacon at the peak
+  const blink = Math.sin(t * 5.5) > 0.0;
+  pxRect(ctx, tx, tTopY - 3, 1, 3, steelWhite);
+  pxRect(ctx, tx - 1, tTopY - 4, 3, 2, blink ? '#ff3c30' : '#6b1a16');
+  if (blink) {
+    pxRect(ctx, tx, tTopY - 5, 1, 4, '#ff8e87');
+  }
 }
 
-// Farmers and supporters holding placards and tall fluttering nobori flags
+// Strong column of farmers & supporters with tall fluttering red/white banners & placards
 function drawSupporters(ctx, W, horizonY, sky, t) {
-  const silhouette = mixHex('#141824', '#2e3440', sky.amb);
-  const towel = mixHex('#3c414f', '#e5e2d8', sky.amb);
-  const startX = Math.round(W * 0.14);
+  const silhouette = mixHex('#141824', '#2c3240', sky.amb);
+  const towel = mixHex('#3c414f', '#f0ede4', sky.amb);
+  const startX = Math.round(W * 0.12);
   const endX = Math.round(W * 0.46);
-  const count = Math.max(8, Math.floor((endX - startX) / 5));
+  const count = Math.max(9, Math.floor((endX - startX) / 5));
 
   for (let i = 0; i < count; i++) {
     const px = startX + i * 5 + (i % 2);
-    const py = horizonY + 18 + (i % 3) * 2;
-    const sway = Math.sin(t * 2.1 + i * 1.3) > 0.7 ? 1 : 0;
-    // Standing figure
+    const py = horizonY + 23 + (i % 3) * 2;
+    const sway = Math.sin(t * 2.4 + i * 1.2) > 0.65 ? 1 : 0;
     pxRect(ctx, px, py - 5, 2, 4, silhouette);
     pxRect(ctx, px, py - 6, 2, 1, i % 3 === 0 ? towel : silhouette);
 
-    // Tall nobori banners (のぼり) and placards
-    if (i % 4 === 0) {
-      pxRect(ctx, px + 2, py - 18, 1, 14, '#70685d');
-      pxRect(ctx, px + 3 + sway, py - 17, 3, 7, i % 8 === 0 ? '#d9453b' : '#ebe6d8');
-    } else if (i % 4 === 2) {
-      pxRect(ctx, px + 1, py - 10, 1, 5, '#6e6559');
-      pxRect(ctx, px - 1, py - 12, 5, 3, '#ded9cc');
+    if (i % 3 === 0) {
+      pxRect(ctx, px + 2, py - 21, 1, 17, '#756c5e');
+      pxRect(ctx, px + 3 + sway, py - 20, 4, 8, i % 6 === 0 ? '#de352c' : '#f2ede0');
+    } else if (i % 3 === 1) {
+      pxRect(ctx, px + 1, py - 11, 1, 6, '#6e6559');
+      pxRect(ctx, px - 1, py - 14, 6, 3, '#ebe6d8');
     }
   }
 }
 
-// Right landmarks: white control tower, construction crane, heavy machinery & security vehicles
+// Right Side: GIANT white control tower (with rotating radar), crane, bulldozer & security line
 function drawAirportSide(ctx, W, horizonY, sky, lightOn, t) {
-  const towerWhite = mixHex('#293142', '#d7dce3', sky.amb);
-  const towerShade = mixHex('#1a2030', '#9aa3b0', sky.amb);
-  const cabGlass = lightOn > 0.25 ? '#ffe79e' : '#1b2b3d';
-  const craneYellow = mixHex('#3b321c', '#d49a2a', sky.amb);
-  const secBlue = mixHex('#162038', '#2c4473', sky.amb);
-  const beaconOn = Math.sin(t * 9) > 0;
+  const towerWhite = mixHex('#293142', '#e8edf2', sky.amb);
+  const towerShade = mixHex('#1a2030', '#a4aebc', sky.amb);
+  const cabGlass = lightOn > 0.2 ? '#ffea99' : '#1b2d42';
+  const craneYellow = mixHex('#3b321c', '#e6a322', sky.amb);
+  const secBlue = mixHex('#162038', '#2c4880', sky.amb);
+  const beaconOn = Math.sin(t * 10) > 0;
 
-  // Iconic white Narita-style control tower (管制塔)
-  const cx = Math.round(W * 0.76);
-  const baseY = horizonY + 10;
-  pxRect(ctx, cx - 3, baseY - 38, 6, 38, towerWhite);
-  pxRect(ctx, cx + 1, baseY - 38, 2, 38, towerShade);
-  // Flared observation cab
-  pxRect(ctx, cx - 7, baseY - 43, 14, 5, towerWhite);
-  pxRect(ctx, cx - 6, baseY - 42, 12, 3, cabGlass);
-  pxRect(ctx, cx - 8, baseY - 44, 16, 1, towerShade);
-  // Rooftop radar antenna
-  pxRect(ctx, cx, baseY - 50, 1, 6, towerShade);
-  pxRect(ctx, cx - 2, baseY - 48, 5, 1, towerShade);
-  pxRect(ctx, cx, baseY - 51, 1, 1, Math.sin(t * 4.5) > 0 ? '#ff4a3d' : '#631d19');
+  // GIANT white Narita-style control tower (管制塔)
+  const cx = Math.round(W * 0.78);
+  const baseY = horizonY + 11;
+  pxRect(ctx, cx - 4, baseY - 52, 8, 52, towerWhite);
+  pxRect(ctx, cx + 1, baseY - 52, 3, 52, towerShade);
+  // Flared bright observation cab
+  pxRect(ctx, cx - 9, baseY - 58, 18, 6, towerWhite);
+  pxRect(ctx, cx - 8, baseY - 57, 16, 4, cabGlass);
+  pxRect(ctx, cx - 10, baseY - 60, 20, 2, towerShade);
+  // Rotating rooftop radar dish
+  const radarW = Math.max(2, Math.abs(Math.round(Math.cos(t * 2.8) * 7)));
+  pxRect(ctx, cx, baseY - 66, 1, 6, towerShade);
+  pxRect(ctx, cx - Math.floor(radarW / 2), baseY - 66, radarW, 2, towerWhite);
+  pxRect(ctx, cx, baseY - 68, 1, 2, Math.sin(t * 4.5) > 0 ? '#ff4236' : '#631d19');
 
-  // Distant terminal silhouette next to control tower
-  const termX = Math.min(W - 30, cx + 14);
-  pxRect(ctx, termX, baseY - 11, 24, 11, towerShade);
-  pxRect(ctx, termX + 2, baseY - 8, 20, 2, lightOn > 0.25 ? '#ffdf94' : '#2a3548');
+  // Distant terminal building
+  const termX = Math.min(W - 28, cx + 16);
+  pxRect(ctx, termX, baseY - 12, 24, 12, towerShade);
+  pxRect(ctx, termX + 2, baseY - 9, 20, 2, lightOn > 0.2 ? '#ffe18f' : '#2a3548');
 
-  // Construction crane gently pivoting
-  const crx = Math.round(W * 0.62);
-  const cry = horizonY + 6;
-  pxRect(ctx, crx, cry - 28, 2, 28, craneYellow);
+  // Construction crane pivoting slowly
+  const crx = Math.round(W * 0.61);
+  const cry = horizonY + 8;
+  pxRect(ctx, crx, cry - 32, 2, 32, craneYellow);
   const boomDir = Math.sin(t * 0.35) > -0.1 ? 1 : -1;
-  pxRect(ctx, crx - (boomDir < 0 ? 16 : 5), cry - 28, 22, 2, craneYellow);
-  pxRect(ctx, crx + boomDir * 14, cry - 26, 1, 9, '#6a707d');
+  pxRect(ctx, crx - (boomDir < 0 ? 18 : 5), cry - 32, 24, 2, craneYellow);
+  pxRect(ctx, crx + boomDir * 15, cry - 30, 1, 10, '#6a707d');
 
-  // Security vehicles lined near the embankment
+  // Yellow bulldozer near the boundary
+  const bx = Math.round(W * 0.56);
+  const by = horizonY + 13;
+  pxRect(ctx, bx, by - 5, 9, 4, craneYellow);
+  pxRect(ctx, bx + 3, by - 8, 4, 3, craneYellow);
+  pxRect(ctx, bx - 2, by - 4, 2, 4, '#595f6b');
+  pxRect(ctx, bx, by - 1, 9, 2, '#14171f');
+
+  // Security vehicles lined along the boundary
   for (let i = 0; i < 3; i++) {
-    const vx = Math.round(W * 0.54) + i * 18;
-    const vy = horizonY + 18 + (i % 2) * 3;
+    const vx = Math.round(W * 0.51) + i * 16;
+    const vy = horizonY + 23 + (i % 2) * 3;
     if (vx + 13 >= W) continue;
-    pxRect(ctx, vx, vy - 5, 12, 4, secBlue);
-    pxRect(ctx, vx + 1, vy - 6, 10, 1, towerShade);
-    pxRect(ctx, vx + 2, vy - 1, 2, 1, '#11131a');
-    pxRect(ctx, vx + 8, vy - 1, 2, 1, '#11131a');
-    if (i < 2) {
-      pxRect(ctx, vx + 5, vy - 7, 2, 1, beaconOn === (i === 0) ? '#ff473d' : '#731e19');
-    }
+    pxRect(ctx, vx, vy - 5, 13, 4, secBlue);
+    pxRect(ctx, vx + 1, vy - 6, 11, 1, towerShade);
+    pxRect(ctx, vx + 2, vy - 1, 2, 1, '#0d1017');
+    pxRect(ctx, vx + 9, vy - 1, 2, 1, '#0d1017');
+    pxRect(ctx, vx + 5, vy - 7, 2, 1, beaconOn === (i % 2 === 0) ? '#ff4036' : '#6e1c18');
   }
 }
 
-// Morning mist drifting low across the Hokusō plateau fields
+// Morning mist low over the Hokusō plateau fields
 function drawMorningMist(ctx, W, horizonY, t) {
-  const mistAmt = 1 - smooth(8.5, 15.5, t);
+  const mistAmt = 1 - smooth(8.0, 14.5, t);
   if (mistAmt < 0.05) return;
-  for (let y = horizonY - 8; y < horizonY + 16; y += 2) {
+  for (let y = horizonY - 8; y < horizonY + 15; y += 2) {
     for (let x = 0; x < W; x += 2) {
-      const wave = 0.5 + 0.5 * Math.sin(x * 0.06 + t * 0.8 + y * 0.25);
-      if (wave * mistAmt > 0.55) {
-        pxRect(ctx, x, y, 2, 1, '#c6d1de');
+      const wave = 0.5 + 0.5 * Math.sin(x * 0.06 + t * 0.85 + y * 0.25);
+      if (wave * mistAmt > 0.52) {
+        pxRect(ctx, x, y, 2, 1, '#cfd9e6');
       }
     }
   }
 }
 
-// Daytime white smoke drifting between the farmland edge and runway construction zone
-function drawMiddaySmoke(ctx, W, horizonY, t) {
-  const amt = smooth(13, 18, t) * (1 - smooth(33, 39, t));
+// Dramatic dual smoke plumes at the boundary: white smoke screen + dark black tire smoke
+function drawBoundarySmoke(ctx, W, horizonY, t) {
+  const amt = smooth(11, 16, t) * (1 - smooth(35, 41, t));
   if (amt < 0.05) return;
-  const originX = Math.round(W * 0.49);
-  const count = Math.round(18 * amt);
-  for (let i = 0; i < count; i++) {
+  const originX = Math.round(W * 0.48);
+
+  // White smoke screen
+  const whiteCount = Math.round(22 * amt);
+  for (let i = 0; i < whiteCount; i++) {
     const seed = hash(i * 37 + 9);
-    const cycle = (t * (0.22 + seed * 0.16) + seed * 4) % 1;
-    const sx = originX + cycle * W * 0.16 + Math.sin(t + i) * 4;
-    const sy = horizonY + 10 - cycle * 32;
+    const cycle = (t * (0.24 + seed * 0.18) + seed * 4) % 1;
+    const sx = originX + 2 + cycle * W * 0.14 + Math.sin(t + i) * 5;
+    const sy = horizonY + 12 - cycle * 36;
+    const r = 2 + Math.floor(cycle * 5);
+    const col = cycle < 0.45 ? '#edf2f7' : cycle < 0.75 ? '#b4bfcc' : '#798594';
+    pxRect(ctx, sx - r, sy - 1, r * 2, 3, col);
+  }
+
+  // Dark rising tire smoke column right beside the boundary
+  const blackCount = Math.round(18 * amt);
+  for (let i = 0; i < blackCount; i++) {
+    const seed = hash(i * 53 + 17);
+    const cycle = (t * (0.21 + seed * 0.16) + seed * 5) % 1;
+    const sx = originX - 8 + cycle * W * 0.08 + Math.cos(t * 0.9 + i) * 4;
+    const sy = horizonY + 14 - cycle * 52;
     const r = 2 + Math.floor(cycle * 4);
-    const col = cycle < 0.4 ? '#dce2e8' : cycle < 0.72 ? '#aeb8c4' : '#798594';
+    const col = cycle < 0.35 ? '#1c1d24' : cycle < 0.7 ? '#31333d' : '#4f525e';
     pxRect(ctx, sx - r, sy - 1, r * 2, 3, col);
   }
 }
 
-// Passenger jet approaching / taking off along Runway A at dusk & night (航跡灯・ヘッドライト)
+// HUGE climactic passenger jet flying past the red-and-white lattice tower at dusk & night!
 function drawAircraft(ctx, W, horizonY, t) {
-  // Jet 1: dusk arrival/departure (t = 42..53)
-  // Jet 2: night climb (t = 55..62)
   let s = -1;
-  if (t >= 42 && t <= 53) s = (t - 42) / 11;
-  else if (t >= 55 && t <= 62) s = (t - 55) / 7;
+  if (t >= 41 && t <= 53) s = (t - 41) / 12;
+  else if (t >= 54.5 && t <= 61.5) s = (t - 54.5) / 7;
   if (s < 0) return;
 
-  const px = Math.round(lerp(W * 0.54, W + 14, s));
-  const py = Math.round(lerp(horizonY + 4, 16, Math.pow(s, 0.92)));
-  const body = '#d8dee8';
-  const wing = '#7c8799';
+  // Sweep dynamically from near the tower top across the sky
+  const px = Math.round(lerp(W * 0.30, W + 26, s));
+  const py = Math.round(lerp(horizonY - 26, 15, Math.pow(s, 0.88)));
 
-  // Faint twin contrail / exhaust dots
-  for (let i = 1; i <= 7; i++) {
-    if (px - i * 4 > W * 0.45 && (i + Math.floor(t * 8)) % 2 === 0) {
-      pxRect(ctx, px - i * 4, py + Math.round(i * 1.4), 1, 1, '#98a6bd');
+  // Long luminous contrail / exhaust wake trailing behind the jet
+  for (let i = 1; i <= 18; i++) {
+    const cx = px - 10 - i * 4;
+    const cy = py + Math.round(i * 1.15);
+    if (cx > W * 0.22 && cy < horizonY - 2) {
+      pxRect(ctx, cx, cy, 3, 1, i < 6 ? '#f5efe1' : i < 12 ? '#b8c4d9' : '#6f7e9c');
     }
   }
-  // Fuselage, swept wing & tail fin
-  pxRect(ctx, px - 4, py, 9, 2, body);
-  pxRect(ctx, px - 2, py + 2, 5, 1, wing);
-  pxRect(ctx, px - 4, py - 2, 2, 2, body);
-  // Navigation & landing lights
-  pxRect(ctx, px + 5, py, 2, 1, '#fff6c4'); // landing headlight
-  pxRect(ctx, px - 2, py + 2, 1, 1, '#ff3f33'); // red port nav light
-  if (Math.sin(t * 14) > 0) {
-    pxRect(ctx, px + 1, py - 1, 1, 1, '#ffffff'); // strobe
+
+  // Dazzling landing headlight cone projecting forward
+  for (let d = 1; d <= 14; d++) {
+    const lx = px + 11 + d;
+    const halfH = Math.floor(d * 0.28);
+    if ((d & 1) === 0) {
+      pxRect(ctx, lx, py - halfH, 1, halfH * 2 + 1, d < 5 ? '#fffbe0' : '#ffd87a');
+    }
+  }
+
+  // Large iconic passenger jet silhouette (white fuselage, bright RED tail fin)
+  pxRect(ctx, px - 10, py - 1, 20, 4, '#f0f4fa'); // main fuselage
+  pxRect(ctx, px + 9, py, 3, 3, '#f0f4fa'); // nose cone
+  pxRect(ctx, px - 10, py + 2, 18, 1, '#98a6ba'); // underside shadow
+  pxRect(ctx, px - 11, py - 7, 5, 6, '#e02f26'); // iconic vivid red tail fin
+  pxRect(ctx, px - 8, py - 8, 3, 2, '#f03e35');
+  pxRect(ctx, px - 3, py + 2, 9, 2, '#8c99ad'); // swept wing
+  pxRect(ctx, px - 1, py + 4, 4, 1, '#5d687a'); // engine pod
+
+  // Crisp red/green navigation lights & flashing white strobe
+  pxRect(ctx, px + 11, py + 1, 2, 1, '#ffffff'); // nose landing light
+  pxRect(ctx, px + 3, py + 3, 1, 1, '#ff3b30'); // port red nav light
+  pxRect(ctx, px + 3, py - 2, 1, 1, '#4cff7a'); // starboard green nav light
+  if (Math.sin(t * 16) > 0) {
+    pxRect(ctx, px - 1, py - 2, 2, 1, '#ffffff'); // top strobe
   }
 }
 
-// Seamless 4x4 Bayer dissolve to NIGHT (#0a1230) at loop start (t < 2.0) and end (t > 60.5)
 function drawNightFade(ctx, W, t) {
   let fade = 0;
   if (t < 2.0) fade = 1 - t / 2.0;
@@ -487,30 +551,19 @@ export function createScene(canvas) {
     const t = ((rawT % LOOP) + LOOP) % LOOP;
     const horizonY = 74;
     const sky = sampleSky(t);
-    const lightOn = smooth(43, 50, t);
+    const lightOn = smooth(42, 49, t);
     const nightLamp = Math.max(smooth(45, 51, t), 1 - smooth(0, 6.5, t));
 
-    // 1. Sky gradient & clouds
     drawSky(ctx, W, horizonY, sky, t);
     drawClouds(ctx, W, sky, t);
-
-    // 2. Windbreak cedar trees & Hokusō terrain (farmland vs Runway A)
     drawWindbreak(ctx, W, horizonY, sky, t);
     drawTerrain(ctx, W, horizonY, sky, lightOn, t);
-
-    // 3. Left zone: farmhouse, Solidarity Hut, tall lattice tower & supporters
     drawFarmAndTower(ctx, W, horizonY, sky, nightLamp, t);
     drawSupporters(ctx, W, horizonY, sky, t);
-
-    // 4. Right zone: white control tower, crane & security vehicles
     drawAirportSide(ctx, W, horizonY, sky, lightOn, t);
-
-    // 5. Atmospheric events: morning mist, midday smoke, dusk/night aircraft
     drawMorningMist(ctx, W, horizonY, t);
-    drawMiddaySmoke(ctx, W, horizonY, t);
+    drawBoundarySmoke(ctx, W, horizonY, t);
     drawAircraft(ctx, W, horizonY, t);
-
-    // 6. Loop-edge Bayer dissolve into NIGHT (#0a1230)
     drawNightFade(ctx, W, t);
   }
 
