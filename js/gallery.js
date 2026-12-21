@@ -4,12 +4,10 @@ const FRAME_MS = 1000 / 15;
 const SPEEDS = [0.5, 1, 2];
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
-/** @type {Map<string, any>} */
 const controllers = new Map();
 let activeFilter = 'all';
 let globalPaused = reducedMotion.matches;
 
-// Theater modal state
 const theater = {
   open: false,
   index: 0,
@@ -19,40 +17,14 @@ const theater = {
   scene: null,
   el: null,
   canvas: null,
-  titleEl: null,
   captionEl: null,
   clockEl: null,
-  secEl: null,
   scrubberEl: null,
   playBtn: null,
   speedBtn: null,
-  chaptersEl: null,
   lastWidth: 0,
+  idleTimer: 0,
 };
-
-function formatSec(t, loop) {
-  const ct = ((t % loop) + loop) % loop;
-  return `${ct.toFixed(1).padStart(4, '0')}s / ${loop}s`;
-}
-
-function buildIndexStrip() {
-  const list = document.getElementById('index-list');
-  if (!list) return;
-  list.innerHTML = '';
-  for (const art of ARTWORKS) {
-    const li = document.createElement('li');
-    const a = document.createElement('a');
-    a.className = 'index-link';
-    a.href = `#art-${art.id}`;
-    a.innerHTML = `
-      <span class="index-dot ${art.status === 'archive' ? 'index-dot--archive' : ''}" aria-hidden="true"></span>
-      <span class="index-num">${art.number}</span>
-      <span>${art.titleJa}</span>
-    `;
-    li.appendChild(a);
-    list.appendChild(li);
-  }
-}
 
 function createArtworkSection(art, idx) {
   const section = document.createElement('article');
@@ -60,83 +32,50 @@ function createArtworkSection(art, idx) {
   section.id = `art-${art.id}`;
   section.dataset.status = art.status;
 
-  const badgeClass = art.status === 'current' ? 'status-badge--current' : 'status-badge--archive';
-  const badgeText = art.status === 'current' ? 'CURRENT' : 'ARCHIVE';
+  const archiveBadge = art.status === 'archive'
+    ? '<span class="archive-tag">Archive</span>'
+    : '';
 
   section.innerHTML = `
-    <div class="artwork-head">
-      <div class="container artwork-head-grid">
-        <div>
-          <div class="artwork-kicker">
-            <span class="artwork-index">${art.number} / 0${ARTWORKS.length}</span>
-            <span class="status-badge ${badgeClass}">${badgeText}</span>
-            <span>${art.siteName}</span>
-          </div>
-          <h2 class="artwork-title">${art.titleJa}</h2>
-          <p class="artwork-subtitle">${art.titleEn}</p>
-        </div>
-        <div class="artwork-meta">
-          <p class="artwork-desc">${art.description}</p>
-          <div class="artwork-provenance">
-            <span>${art.historyNote}</span>
-            <a class="provenance-link" href="${art.liveUrl}" target="_blank" rel="noopener noreferrer">
-              サイトを見る <span aria-hidden="true">&#x2197;&#xFE0E;</span>
-            </a>
-          </div>
-        </div>
-      </div>
+    <div class="stage-canvas-wrap" title="クリックで拡大">
+      <canvas class="stage-canvas" role="img" aria-label="${art.ariaLabel}" data-canvas></canvas>
     </div>
 
-    <div class="artwork-stage">
-      <div class="container stage-top-bar">
-        <span>${art.repoName}</span>
-        <span class="stage-clock-wrap">
-          <span>${art.clockPrefix}</span>
-          <span class="stage-clock" data-clock>${art.module.clockAt(art.stillTime)}</span>
-        </span>
+    <div class="artwork-bar">
+      <div class="artwork-label">
+        <span class="artwork-num">${art.number}</span>
+        <span class="artwork-name">${art.caption}</span>
+        ${archiveBadge}
       </div>
 
-      <div class="stage-canvas-wrap">
-        <canvas class="stage-canvas" role="img" aria-label="${art.ariaLabel}" data-canvas></canvas>
-      </div>
-
-      <div class="stage-controls">
-        <div class="container controls-inner">
-          <button type="button" class="ctrl-btn ctrl-btn--primary" data-play aria-label="${art.titleJa}を再生または一時停止">
-            ${globalPaused ? '▶ 再生' : '❚❚ 停止'}
-          </button>
-
-          <div class="scrubber-wrap">
-            <input
-              type="range"
-              class="scrubber"
-              min="0"
-              max="${art.module.LOOP}"
-              step="0.1"
-              value="${reducedMotion.matches ? art.stillTime : 0}"
-              aria-label="${art.titleJa}の再生位置（秒）"
-              data-scrubber
-            >
-            <span class="scrubber-sec" data-sec>${formatSec(reducedMotion.matches ? art.stillTime : 0, art.module.LOOP)}</span>
-          </div>
-
-          <div class="chapter-group" data-chapters aria-label="見どころへジャンプ"></div>
-
-          <button type="button" class="ctrl-btn" data-speed aria-label="再生速度を切り替え">1×</button>
-          <button type="button" class="ctrl-btn" data-theater aria-label="${art.titleJa}をシアター表示で拡大">拡大 ⤢</button>
+      <div class="artwork-right">
+        <div class="hover-controls">
+          <button type="button" class="ctrl-btn" data-play aria-label="再生・一時停止">${globalPaused ? '▶' : '❚❚'}</button>
+          <input
+            type="range"
+            class="scrubber"
+            min="0"
+            max="${art.module.LOOP}"
+            step="0.1"
+            value="${reducedMotion.matches ? art.stillTime : 0}"
+            aria-label="再生位置"
+            data-scrubber
+          >
+          <button type="button" class="ctrl-btn" data-speed aria-label="再生速度">1×</button>
+          <button type="button" class="ctrl-btn" data-theater aria-label="フルスクリーン鑑賞">⤢</button>
         </div>
+        <span class="stage-clock" data-clock>${art.module.clockAt(art.stillTime)}</span>
       </div>
     </div>
   `;
 
+  const canvasWrap = section.querySelector('.stage-canvas-wrap');
   const canvas = section.querySelector('[data-canvas]');
   const clockEl = section.querySelector('[data-clock]');
   const playBtn = section.querySelector('[data-play]');
   const scrubber = section.querySelector('[data-scrubber]');
-  const secEl = section.querySelector('[data-sec]');
   const speedBtn = section.querySelector('[data-speed]');
   const theaterBtn = section.querySelector('[data-theater]');
-  const chaptersWrap = section.querySelector('[data-chapters]');
 
   const state = {
     art,
@@ -146,7 +85,6 @@ function createArtworkSection(art, idx) {
     clockEl,
     playBtn,
     scrubber,
-    secEl,
     speedBtn,
     scene: null,
     t: reducedMotion.matches ? art.stillTime : 0,
@@ -174,26 +112,11 @@ function createArtworkSection(art, idx) {
     if (!state.scrubbing) {
       scrubber.value = ct.toFixed(1);
     }
-    secEl.textContent = formatSec(ct, loop);
   }
 
   function syncPlayLabel() {
-    playBtn.textContent = state.playing ? '❚❚ 停止' : '▶ 再生';
-    playBtn.classList.toggle('ctrl-btn--active', !state.playing);
-  }
-
-  // Chapter buttons
-  for (const ch of art.chapters) {
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'chapter-btn';
-    btn.textContent = ch.label;
-    btn.title = `${ch.t}s (${art.module.clockAt(ch.t)}) へ移動`;
-    btn.addEventListener('click', () => {
-      state.t = ch.t;
-      draw();
-    });
-    chaptersWrap.appendChild(btn);
+    playBtn.textContent = state.playing ? '❚❚' : '▶';
+    section.classList.toggle('is-paused', !state.playing);
   }
 
   playBtn.addEventListener('click', () => {
@@ -206,25 +129,15 @@ function createArtworkSection(art, idx) {
     speedBtn.textContent = `${SPEEDS[state.speedIdx]}×`;
   });
 
-  scrubber.addEventListener('pointerdown', () => {
-    state.scrubbing = true;
-  });
-  scrubber.addEventListener('pointerup', () => {
-    state.scrubbing = false;
-  });
+  scrubber.addEventListener('pointerdown', () => { state.scrubbing = true; });
+  scrubber.addEventListener('pointerup', () => { state.scrubbing = false; });
   scrubber.addEventListener('input', () => {
     state.t = parseFloat(scrubber.value);
     draw();
   });
 
-  theaterBtn.addEventListener('click', () => {
-    openTheater(idx, state.t);
-  });
-
-  // Clicking canvas toggles play/pause or opens theater on double-click
-  canvas.addEventListener('dblclick', () => {
-    openTheater(idx, state.t);
-  });
+  theaterBtn.addEventListener('click', () => openTheater(idx, state.t));
+  canvasWrap.addEventListener('click', () => openTheater(idx, state.t));
 
   state.draw = draw;
   state.syncPlayLabel = syncPlayLabel;
@@ -247,84 +160,92 @@ function createArtworkSection(art, idx) {
   return section;
 }
 
-function setupFilters() {
+function setupHeaderControls() {
   const buttons = document.querySelectorAll('[data-filter]');
-  const countAll = document.getElementById('count-all');
-  const countCurrent = document.getElementById('count-current');
-  const countArchive = document.getElementById('count-archive');
-
-  const nCurrent = ARTWORKS.filter((a) => a.status === 'current').length;
-  const nArchive = ARTWORKS.filter((a) => a.status === 'archive').length;
-  if (countAll) countAll.textContent = String(ARTWORKS.length);
-  if (countCurrent) countCurrent.textContent = String(nCurrent);
-  if (countArchive) countArchive.textContent = String(nArchive);
-
   buttons.forEach((btn) => {
     btn.addEventListener('click', () => {
       activeFilter = btn.dataset.filter || 'all';
       buttons.forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
-
       for (const ctrl of controllers.values()) {
         const show = activeFilter === 'all' || ctrl.art.status === activeFilter;
         ctrl.section.hidden = !show;
-        if (show) {
-          requestAnimationFrame(() => ctrl.resize());
-        }
+        if (show) requestAnimationFrame(() => ctrl.resize());
       }
     });
   });
 
   const globalToggle = document.getElementById('btn-global-play');
   if (globalToggle) {
-    const updateGlobalBtn = () => {
-      globalToggle.textContent = globalPaused ? '▶ すべて再生' : '❚❚ すべて一時停止';
+    const syncBtn = () => {
+      globalToggle.textContent = globalPaused ? '▶' : '❚❚';
+      globalToggle.title = globalPaused ? 'すべて再生' : 'すべて一時停止';
     };
-    updateGlobalBtn();
+    syncBtn();
     globalToggle.addEventListener('click', () => {
       globalPaused = !globalPaused;
       for (const ctrl of controllers.values()) {
         ctrl.playing = !globalPaused;
         ctrl.syncPlayLabel();
       }
-      updateGlobalBtn();
+      syncBtn();
     });
   }
 }
 
-/* ---------- Theater Modal ---------- */
-function initTheaterElements() {
+/* ---------- Theater Mode ---------- */
+function bumpTheaterActivity() {
+  if (!theater.el || !theater.open) return;
+  theater.el.classList.remove('is-idle');
+  clearTimeout(theater.idleTimer);
+  theater.idleTimer = window.setTimeout(() => {
+    if (theater.open && theater.playing) {
+      theater.el.classList.add('is-idle');
+    }
+  }, 2400);
+}
+
+function initTheater() {
   theater.el = document.getElementById('theater-modal');
   theater.canvas = document.getElementById('theater-canvas');
-  theater.titleEl = document.getElementById('theater-title');
   theater.captionEl = document.getElementById('theater-caption');
   theater.clockEl = document.getElementById('theater-clock');
-  theater.secEl = document.getElementById('theater-sec');
   theater.scrubberEl = document.getElementById('theater-scrubber');
   theater.playBtn = document.getElementById('theater-play');
   theater.speedBtn = document.getElementById('theater-speed');
-  theater.chaptersEl = document.getElementById('theater-chapters');
 
   document.getElementById('theater-close')?.addEventListener('click', closeTheater);
   document.getElementById('theater-prev')?.addEventListener('click', () => switchTheater(-1));
   document.getElementById('theater-next')?.addEventListener('click', () => switchTheater(1));
+  document.getElementById('theater-stage')?.addEventListener('click', () => {
+    theater.playing = !theater.playing;
+    syncTheaterPlay();
+    bumpTheaterActivity();
+  });
 
   theater.playBtn?.addEventListener('click', () => {
     theater.playing = !theater.playing;
     syncTheaterPlay();
+    bumpTheaterActivity();
   });
 
   theater.speedBtn?.addEventListener('click', () => {
     theater.speedIdx = (theater.speedIdx + 1) % SPEEDS.length;
     theater.speedBtn.textContent = `${SPEEDS[theater.speedIdx]}×`;
+    bumpTheaterActivity();
   });
 
   theater.scrubberEl?.addEventListener('input', () => {
     theater.t = parseFloat(theater.scrubberEl.value);
     drawTheater();
+    bumpTheaterActivity();
   });
+
+  theater.el?.addEventListener('pointermove', bumpTheaterActivity);
+  theater.el?.addEventListener('pointerdown', bumpTheaterActivity);
 
   window.addEventListener('keydown', (e) => {
     if (!theater.open) return;
+    bumpTheaterActivity();
     if (e.key === 'Escape') {
       e.preventDefault();
       closeTheater();
@@ -354,7 +275,10 @@ function initTheaterElements() {
 
 function syncTheaterPlay() {
   if (!theater.playBtn) return;
-  theater.playBtn.textContent = theater.playing ? '❚❚ 停止' : '▶ 再生';
+  theater.playBtn.textContent = theater.playing ? '❚❚' : '▶';
+  if (!theater.playing && theater.el) {
+    theater.el.classList.remove('is-idle');
+  }
 }
 
 function mountTheaterArtwork(index, startT) {
@@ -362,28 +286,15 @@ function mountTheaterArtwork(index, startT) {
   const art = ARTWORKS[theater.index];
   theater.t = startT != null ? startT : (reducedMotion.matches ? art.stillTime : 0);
 
-  theater.titleEl.textContent = `${art.number}. ${art.titleJa}`;
-  theater.captionEl.textContent = `${art.clockPrefix}`;
+  theater.captionEl.textContent = `${art.number}  ${art.caption}`;
   theater.scrubberEl.max = String(art.module.LOOP);
   theater.speedBtn.textContent = `${SPEEDS[theater.speedIdx]}×`;
-
-  theater.chaptersEl.innerHTML = '';
-  for (const ch of art.chapters) {
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'chapter-btn';
-    btn.textContent = ch.label;
-    btn.addEventListener('click', () => {
-      theater.t = ch.t;
-      drawTheater();
-    });
-    theater.chaptersEl.appendChild(btn);
-  }
 
   theater.scene = art.module.createScene(theater.canvas);
   theater.lastWidth = theater.canvas.clientWidth;
   syncTheaterPlay();
   drawTheater();
+  bumpTheaterActivity();
 }
 
 function drawTheater() {
@@ -394,7 +305,6 @@ function drawTheater() {
   theater.scene.render(ct);
   theater.clockEl.textContent = art.module.clockAt(ct);
   theater.scrubberEl.value = ct.toFixed(1);
-  theater.secEl.textContent = formatSec(ct, loop);
 }
 
 function openTheater(index, startT) {
@@ -405,21 +315,21 @@ function openTheater(index, startT) {
   document.body.style.overflow = 'hidden';
   requestAnimationFrame(() => {
     mountTheaterArtwork(index, startT);
-    document.getElementById('theater-close')?.focus();
   });
 }
 
 function closeTheater() {
   if (!theater.el) return;
-  // Sync current time back to inline card
   const art = ARTWORKS[theater.index];
   const ctrl = controllers.get(art.id);
   if (ctrl) {
     ctrl.t = theater.t;
     ctrl.draw();
   }
+  clearTimeout(theater.idleTimer);
   theater.open = false;
   theater.scene = null;
+  theater.el.classList.remove('is-idle');
   theater.el.setAttribute('aria-hidden', 'true');
   document.body.style.overflow = '';
 }
@@ -428,11 +338,9 @@ function switchTheater(delta) {
   mountTheaterArtwork(theater.index + delta, 0);
 }
 
-/* ---------- Main Bootstrap ---------- */
+/* ---------- Bootstrap ---------- */
 function boot() {
-  buildIndexStrip();
-  initTheaterElements();
-
+  initTheater();
   const container = document.getElementById('gallery-list');
   if (!container) return;
 
@@ -440,9 +348,8 @@ function boot() {
     container.appendChild(createArtworkSection(art, idx));
   });
 
-  setupFilters();
+  setupHeaderControls();
 
-  // Observe visibility to animate only visible canvases
   const io = new IntersectionObserver(
     (entries) => {
       for (const entry of entries) {
@@ -456,14 +363,13 @@ function boot() {
         }
       }
     },
-    { rootMargin: '120px 0px' }
+    { rootMargin: '140px 0px' }
   );
 
   for (const ctrl of controllers.values()) {
     io.observe(ctrl.section);
   }
 
-  // Handle window resize
   let resizeRaf = 0;
   window.addEventListener('resize', () => {
     cancelAnimationFrame(resizeRaf);
@@ -479,7 +385,6 @@ function boot() {
     });
   });
 
-  // Single master 15fps animation loop
   let lastTick = performance.now();
   function tick(now) {
     requestAnimationFrame(tick);
@@ -504,7 +409,6 @@ function boot() {
     }
   }
 
-  // Initial draw for top visible cards
   requestAnimationFrame(() => {
     for (const ctrl of controllers.values()) {
       ctrl.resize();

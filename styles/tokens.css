@@ -1,42 +1,24 @@
 :root {
-  /* Surfaces (RYVEKT Quiet Swiss Minimal Precision) */
-  --bg-ground: #FFFFFF;
-  --bg-surface: #FAFAFA;
-  --bg-surface-alt: #F4F4F5;
-  --bg-navy: #0A1230;
-  --bg-navy-elevated: #111C44;
-  --bg-navy-border: rgba(143, 160, 204, 0.22);
+  /* Deep-navy immersive canvas ground (seamless with scene NIGHT #0A1230) */
+  --bg-ground: #0A1230;
+  --bg-elevated: rgba(255, 255, 255, 0.04);
+  --bg-hover: rgba(255, 255, 255, 0.09);
 
   /* Ink */
-  --ink-primary: #09090B;
-  --ink-secondary: #52525B;
-  --ink-muted: #71717A;
-  --ink-subtle: #A1A1AA;
-  --ink-on-navy: #F8FAFC;
-  --ink-navy-muted: #8FA0CC;
+  --ink-primary: rgba(248, 250, 252, 0.92);
+  --ink-secondary: rgba(143, 160, 204, 0.78);
+  --ink-muted: rgba(143, 160, 204, 0.44);
 
-  /* Borders */
-  --line-hairline: #E4E4E7;
-  --line-control: #D4D4D8;
+  /* Hairlines */
+  --line-subtle: rgba(143, 160, 204, 0.14);
+  --line-control: rgba(143, 160, 204, 0.28);
 
-  /* Accents (RYVEKT Cobalt Blue) */
+  /* Accent */
   --accent-cobalt: #0055FF;
-  --accent-cobalt-hover: #0044CC;
-  --accent-cobalt-soft: #EFF6FF;
-  --accent-cobalt-border: #BFDBFE;
 
-  --badge-archive-bg: #F4F4F5;
-  --badge-archive-ink: #52525B;
-  --badge-archive-border: #D4D4D8;
-
-  /* Typography (Open-source stack for public repository) */
-  --font-sans: "Inter", "Noto Sans JP", "Hiragino Sans", "Hiragino Kaku Gothic ProN", -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-display: "Space Grotesk", "Inter", "Noto Sans JP", sans-serif;
+  /* Typography */
+  --font-sans: "Inter", "Noto Sans JP", -apple-system, BlinkMacSystemFont, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
-  /* Geometry */
   --radius-btn: 3px;
-  --radius-sm: 4px;
-  --container-max: 1360px;
-  --header-height: 64px;
 }
