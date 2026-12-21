@@ -9,6 +9,7 @@ import * as pearlHarbor from './scenes/pearlHarbor.js?v=20261221-6';
 import * as anpo from './scenes/anpo.js?v=20261221-6';
 import * as yasuda from './scenes/yasuda.js?v=20261221-6';
 import * as sanrizuka from './scenes/sanrizuka.js?v=20261221-6';
+import * as kigen2600 from './scenes/kigen2600.js?v=20261221-7';
 
 export const ARTWORKS = [
   {
@@ -131,5 +132,16 @@ export const ARTWORKS = [
     ariaLabel: '三里塚闘争のピクセルアニメーション',
     stillTime: 46.0,
     module: sanrizuka,
+  },
+  {
+    id: 'kigen2600',
+    number: '12',
+    title: '紀元二千六百年式典',
+    caption: 'Imperial Year 2600 Ceremony, 1940.11.10',
+    description:
+      '昭和15年秋晴れの皇居外苑にそびえる光華殿と紅白幕の回廊。祝賀の小旗の波と編隊飛行を経て、夜は「2600」の電飾と提灯行列がお濠に映る。',
+    ariaLabel: '紀元二千六百年式典のピクセルアニメーション',
+    stillTime: 52.0,
+    module: kigen2600,
   },
 ];
