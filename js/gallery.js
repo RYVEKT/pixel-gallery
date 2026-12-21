@@ -1,4 +1,4 @@
-import { ARTWORKS } from './catalog.js?v=20261221-3';
+import { ARTWORKS } from './catalog.js?v=20261221-4';
 
 const FRAME_MS = 1000 / 15;
 const SPEEDS = [0.5, 1, 2];
@@ -7,34 +7,12 @@ const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 const controllers = new Map();
 let globalPaused = reducedMotion.matches;
 
-const theater = {
-  open: false,
-  index: 0,
-  t: 0,
-  playing: !reducedMotion.matches,
-  speedIdx: 1,
-  scene: null,
-  el: null,
-  canvas: null,
-  captionEl: null,
-  clockEl: null,
-  scrubberEl: null,
-  playBtn: null,
-  speedBtn: null,
-  lastWidth: 0,
-  idleTimer: 0,
-};
-
-function createArtworkSection(art, idx) {
+function createArtworkSection(art) {
   const section = document.createElement('article');
   section.className = 'artwork';
   section.id = `art-${art.id}`;
 
   section.innerHTML = `
-    <div class="stage-canvas-wrap" title="クリックで拡大">
-      <canvas class="stage-canvas" role="img" aria-label="${art.ariaLabel}" data-canvas></canvas>
-    </div>
-
     <div class="artwork-placard">
       <div class="artwork-top">
         <div class="artwork-heading">
@@ -44,7 +22,7 @@ function createArtworkSection(art, idx) {
         </div>
 
         <div class="artwork-right">
-          <div class="hover-controls">
+          <div class="inline-controls">
             <button type="button" class="ctrl-btn" data-play aria-label="再生・一時停止">${globalPaused ? '▶' : '❚❚'}</button>
             <input
               type="range"
@@ -57,7 +35,6 @@ function createArtworkSection(art, idx) {
               data-scrubber
             >
             <button type="button" class="ctrl-btn" data-speed aria-label="再生速度">1×</button>
-            <button type="button" class="ctrl-btn" data-theater aria-label="フルスクリーン鑑賞">⤢</button>
           </div>
           <span class="stage-clock" data-clock>${art.module.clockAt(art.stillTime)}</span>
         </div>
@@ -65,19 +42,20 @@ function createArtworkSection(art, idx) {
 
       <p class="artwork-desc">${art.description}</p>
     </div>
+
+    <div class="stage-canvas-wrap">
+      <canvas class="stage-canvas" role="img" aria-label="${art.ariaLabel}" data-canvas></canvas>
+    </div>
   `;
 
-  const canvasWrap = section.querySelector('.stage-canvas-wrap');
   const canvas = section.querySelector('[data-canvas]');
   const clockEl = section.querySelector('[data-clock]');
   const playBtn = section.querySelector('[data-play]');
   const scrubber = section.querySelector('[data-scrubber]');
   const speedBtn = section.querySelector('[data-speed]');
-  const theaterBtn = section.querySelector('[data-theater]');
 
   const state = {
     art,
-    idx,
     section,
     canvas,
     clockEl,
@@ -134,9 +112,6 @@ function createArtworkSection(art, idx) {
     draw();
   });
 
-  theaterBtn.addEventListener('click', () => openTheater(idx, state.t));
-  canvasWrap.addEventListener('click', () => openTheater(idx, state.t));
-
   state.draw = draw;
   state.syncPlayLabel = syncPlayLabel;
   state.resize = () => {
@@ -177,160 +152,12 @@ function setupHeaderControls() {
   }
 }
 
-/* ---------- Theater Mode ---------- */
-function bumpTheaterActivity() {
-  if (!theater.el || !theater.open) return;
-  theater.el.classList.remove('is-idle');
-  clearTimeout(theater.idleTimer);
-  theater.idleTimer = window.setTimeout(() => {
-    if (theater.open && theater.playing) {
-      theater.el.classList.add('is-idle');
-    }
-  }, 2400);
-}
-
-function initTheater() {
-  theater.el = document.getElementById('theater-modal');
-  theater.canvas = document.getElementById('theater-canvas');
-  theater.captionEl = document.getElementById('theater-caption');
-  theater.clockEl = document.getElementById('theater-clock');
-  theater.scrubberEl = document.getElementById('theater-scrubber');
-  theater.playBtn = document.getElementById('theater-play');
-  theater.speedBtn = document.getElementById('theater-speed');
-
-  document.getElementById('theater-close')?.addEventListener('click', closeTheater);
-  document.getElementById('theater-prev')?.addEventListener('click', () => switchTheater(-1));
-  document.getElementById('theater-next')?.addEventListener('click', () => switchTheater(1));
-  document.getElementById('theater-stage')?.addEventListener('click', () => {
-    theater.playing = !theater.playing;
-    syncTheaterPlay();
-    bumpTheaterActivity();
-  });
-
-  theater.playBtn?.addEventListener('click', () => {
-    theater.playing = !theater.playing;
-    syncTheaterPlay();
-    bumpTheaterActivity();
-  });
-
-  theater.speedBtn?.addEventListener('click', () => {
-    theater.speedIdx = (theater.speedIdx + 1) % SPEEDS.length;
-    theater.speedBtn.textContent = `${SPEEDS[theater.speedIdx]}×`;
-    bumpTheaterActivity();
-  });
-
-  theater.scrubberEl?.addEventListener('input', () => {
-    theater.t = parseFloat(theater.scrubberEl.value);
-    drawTheater();
-    bumpTheaterActivity();
-  });
-
-  theater.el?.addEventListener('pointermove', bumpTheaterActivity);
-  theater.el?.addEventListener('pointerdown', bumpTheaterActivity);
-
-  window.addEventListener('keydown', (e) => {
-    if (!theater.open) return;
-    bumpTheaterActivity();
-    if (e.key === 'Escape') {
-      e.preventDefault();
-      closeTheater();
-    } else if (e.key === ' ') {
-      e.preventDefault();
-      theater.playing = !theater.playing;
-      syncTheaterPlay();
-    } else if (e.key === 'ArrowLeft') {
-      e.preventDefault();
-      const loop = ARTWORKS[theater.index].module.LOOP;
-      theater.t = ((theater.t - 2) % loop + loop) % loop;
-      drawTheater();
-    } else if (e.key === 'ArrowRight') {
-      e.preventDefault();
-      const loop = ARTWORKS[theater.index].module.LOOP;
-      theater.t = (theater.t + 2) % loop;
-      drawTheater();
-    } else if (e.key === '[') {
-      e.preventDefault();
-      switchTheater(-1);
-    } else if (e.key === ']') {
-      e.preventDefault();
-      switchTheater(1);
-    }
-  });
-}
-
-function syncTheaterPlay() {
-  if (!theater.playBtn) return;
-  theater.playBtn.textContent = theater.playing ? '❚❚' : '▶';
-  if (!theater.playing && theater.el) {
-    theater.el.classList.remove('is-idle');
-  }
-}
-
-function mountTheaterArtwork(index, startT) {
-  theater.index = ((index % ARTWORKS.length) + ARTWORKS.length) % ARTWORKS.length;
-  const art = ARTWORKS[theater.index];
-  theater.t = startT != null ? startT : (reducedMotion.matches ? art.stillTime : 0);
-
-  theater.captionEl.textContent = `${art.number}  ${art.title} — ${art.caption}`;
-  theater.scrubberEl.max = String(art.module.LOOP);
-  theater.speedBtn.textContent = `${SPEEDS[theater.speedIdx]}×`;
-
-  theater.scene = art.module.createScene(theater.canvas);
-  theater.lastWidth = theater.canvas.clientWidth;
-  syncTheaterPlay();
-  drawTheater();
-  bumpTheaterActivity();
-}
-
-function drawTheater() {
-  if (!theater.open || !theater.scene) return;
-  const art = ARTWORKS[theater.index];
-  const loop = art.module.LOOP;
-  const ct = ((theater.t % loop) + loop) % loop;
-  theater.scene.render(ct);
-  theater.clockEl.textContent = art.module.clockAt(ct);
-  theater.scrubberEl.value = ct.toFixed(1);
-}
-
-function openTheater(index, startT) {
-  if (!theater.el) return;
-  theater.open = true;
-  theater.playing = !reducedMotion.matches;
-  theater.el.setAttribute('aria-hidden', 'false');
-  document.body.style.overflow = 'hidden';
-  requestAnimationFrame(() => {
-    mountTheaterArtwork(index, startT);
-  });
-}
-
-function closeTheater() {
-  if (!theater.el) return;
-  const art = ARTWORKS[theater.index];
-  const ctrl = controllers.get(art.id);
-  if (ctrl) {
-    ctrl.t = theater.t;
-    ctrl.draw();
-  }
-  clearTimeout(theater.idleTimer);
-  theater.open = false;
-  theater.scene = null;
-  theater.el.classList.remove('is-idle');
-  theater.el.setAttribute('aria-hidden', 'true');
-  document.body.style.overflow = '';
-}
-
-function switchTheater(delta) {
-  mountTheaterArtwork(theater.index + delta, 0);
-}
-
-/* ---------- Bootstrap ---------- */
 function boot() {
-  initTheater();
   const container = document.getElementById('gallery-list');
   if (!container) return;
 
-  ARTWORKS.forEach((art, idx) => {
-    container.appendChild(createArtworkSection(art, idx));
+  ARTWORKS.forEach((art) => {
+    container.appendChild(createArtworkSection(art));
   });
 
   setupHeaderControls();
@@ -362,11 +189,6 @@ function boot() {
       for (const ctrl of controllers.values()) {
         ctrl.resize();
       }
-      if (theater.open && theater.scene && theater.canvas.clientWidth !== theater.lastWidth) {
-        theater.lastWidth = theater.canvas.clientWidth;
-        theater.scene.resize();
-        drawTheater();
-      }
     });
   });
 
@@ -377,14 +199,6 @@ function boot() {
     if (dt < FRAME_MS - 2) return;
     lastTick = now;
     const sec = Math.min(dt, 200) / 1000;
-
-    if (theater.open) {
-      if (theater.playing && theater.scene) {
-        theater.t += sec * SPEEDS[theater.speedIdx];
-        drawTheater();
-      }
-      return;
-    }
 
     for (const ctrl of controllers.values()) {
       if (ctrl.visible && ctrl.playing && !ctrl.scrubbing) {
