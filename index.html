@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RYVEKT Pixel Gallery — フッタードット絵アーカイブ</title>
+  <meta name="description" content="RYVEKT 各サイトのフッターに収録された64秒ループのピクセルアニメーション全7作品（現行5作品・過去アーカイブ2作品）のギャラリー。">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="RYVEKT Pixel Gallery — フッタードット絵アーカイブ">
+  <meta property="og:description" content="RYVEKT 各サイトのフッターに収録された64秒ループのピクセルアニメーション全7作品（現行5作品・過去アーカイブ2作品）のギャラリー。">
+  <meta property="og:url" content="https://ryvekt.github.io/pixel-gallery/">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+JP:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles/tokens.css">
+  <link rel="stylesheet" href="styles/gallery.css">
+</head>
+<body id="top">
+  <a href="#main" class="skip-link">ギャラリー本文へ移動</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="#top" class="brand" aria-label="RYVEKT Pixel Gallery トップ">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none">
+            <rect x="4" y="4" width="4" height="4" fill="#FFFFFF"/>
+            <rect x="8" y="4" width="4" height="4" fill="#FFFFFF"/>
+            <rect x="12" y="4" width="4" height="4" fill="#0055FF"/>
+            <rect x="4" y="8" width="4" height="4" fill="#FFFFFF"/>
+            <rect x="12" y="8" width="4" height="4" fill="#0055FF"/>
+            <rect x="4" y="12" width="4" height="4" fill="#FFFFFF"/>
+            <rect x="8" y="12" width="4" height="4" fill="#FFFFFF"/>
+            <rect x="16" y="12" width="4" height="4" fill="#8FA0CC"/>
+            <rect x="4" y="16" width="4" height="4" fill="#8FA0CC"/>
+            <rect x="12" y="16" width="8" height="4" fill="#0055FF"/>
+          </svg>
+        </span>
+        <span>RYVEKT</span>
+        <span class="brand-sep" aria-hidden="true">/</span>
+        <span class="brand-sub">PIXEL GALLERY</span>
+      </a>
+
+      <nav class="site-nav" aria-label="ページ内ナビゲーション">
+        <a href="#gallery-list">Works</a>
+        <a href="https://ryvekt-web.pages.dev/" class="nav-ext" target="_blank" rel="noopener noreferrer">
+          RYVEKT Web <span aria-hidden="true">&#x2197;&#xFE0E;</span>
+        </a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="container">
+        <p class="hero-eyebrow">Footer Pixel Art Archive — 64s Pure-Function Loops</p>
+        <div class="hero-grid">
+          <h1 id="hero-title" class="hero-title">RYVEKT 各サイトのフッターに宿る、64秒のピクセル風景。</h1>
+          <p class="hero-desc">
+            RYVEKT の各プロダクト・コーポレートサイトのフッターに実装してきた Canvas ドット絵アニメーションの完全アーカイブ。現行の5作品に加え、刷新前の過去作2作品も含めた全7作品を、タイムライン操作とシアター拡大表示で鑑賞できます。
+          </p>
+        </div>
+
+        <div class="hero-stats">
+          <div class="filter-group" role="group" aria-label="収録ステータスで絞り込み">
+            <button type="button" class="filter-btn" data-filter="all" aria-pressed="true">
+              すべて <span class="filter-count" id="count-all">7</span>
+            </button>
+            <button type="button" class="filter-btn" data-filter="current" aria-pressed="false">
+              現行サイト掲載 <span class="filter-count" id="count-current">5</span>
+            </button>
+            <button type="button" class="filter-btn" data-filter="archive" aria-pressed="false">
+              過去アーカイブ <span class="filter-count" id="count-archive">2</span>
+            </button>
+          </div>
+
+          <div class="global-controls">
+            <button type="button" id="btn-global-play" class="btn-subtle">❚❚ すべて一時停止</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <nav class="index-strip" aria-label="作品一覧ショートカット">
+      <div class="container">
+        <ul id="index-list" class="index-list"></ul>
+      </div>
+    </nav>
+
+    <section id="gallery-list" class="gallery-list" aria-label="ドット絵作品一覧"></section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div>
+          <p class="footer-brand">RYVEKT — PIXEL GALLERY</p>
+          <p class="footer-note">
+            すべての作品は高さ 120px・64秒ループ・時刻 t の純関数として Canvas 2D でリアルタイム描画されています。空の上端色 #0A1230 をフッター背景と同色にすることで、ページの最下部と継ぎ目なくつながる設計です。
+          </p>
+        </div>
+        <ul class="footer-links">
+          <li><a href="https://ryvekt-web.pages.dev/" target="_blank" rel="noopener noreferrer">RYVEKT Web ↗&#xFE0E;</a></li>
+          <li><a href="https://floor-os-demo.pages.dev/" target="_blank" rel="noopener noreferrer">Floor OS ↗&#xFE0E;</a></li>
+          <li><a href="https://ryvekt.github.io/life-os/" target="_blank" rel="noopener noreferrer">LIFE OS ↗&#xFE0E;</a></li>
+          <li><a href="https://restpilot-v2-3x3.pages.dev/" target="_blank" rel="noopener noreferrer">RestPilot v2 ↗&#xFE0E;</a></li>
+          <li><a href="https://ryvekt.github.io/restpilot-taxi/" target="_blank" rel="noopener noreferrer">RestPilot Taxi ↗&#xFE0E;</a></li>
+        </ul>
+      </div>
+      <div class="footer-bottom">
+        <span>© 2026 RYVEKT — Tokyo × Sydney</span>
+        <span>7 Works (5 Current / 2 Archived)</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Theater Fullscreen Modal -->
+  <div id="theater-modal" class="theater" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="theater-title">
+    <div class="theater-header">
+      <div class="theater-title-group">
+        <h2 id="theater-title" class="theater-title"></h2>
+        <span class="theater-caption">
+          <span id="theater-caption"></span>
+          <span id="theater-clock" class="stage-clock">00:00</span>
+        </span>
+      </div>
+      <div class="theater-actions">
+        <button type="button" id="theater-prev" class="ctrl-btn" aria-label="前の作品">← 前へ</button>
+        <button type="button" id="theater-next" class="ctrl-btn" aria-label="次の作品">次へ →</button>
+        <button type="button" id="theater-close" class="ctrl-btn" aria-label="シアター表示を閉じる">閉じる ✕</button>
+      </div>
+    </div>
+
+    <div class="theater-stage">
+      <canvas id="theater-canvas" class="theater-canvas"></canvas>
+    </div>
+
+    <div class="theater-footer">
+      <div class="controls-inner">
+        <button type="button" id="theater-play" class="ctrl-btn ctrl-btn--primary">❚❚ 停止</button>
+        <div class="scrubber-wrap">
+          <input type="range" id="theater-scrubber" class="scrubber" min="0" max="64" step="0.1" value="0" aria-label="再生位置（秒）">
+          <span id="theater-sec" class="scrubber-sec">00.0s / 64s</span>
+        </div>
+        <div id="theater-chapters" class="chapter-group"></div>
+        <button type="button" id="theater-speed" class="ctrl-btn">1×</button>
+      </div>
+      <div class="theater-hints">
+        <span>Space: 再生/停止 · ← / →: 2秒シーク · [ / ]: 作品切替 · Esc: 閉じる</span>
+        <span>Pure-function Canvas 2D (H = 120px)</span>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="js/gallery.js"></script>
+  <script src="js/pxbar.js" defer></script>
+</body>
+</html>
