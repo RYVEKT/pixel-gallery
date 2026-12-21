@@ -5,6 +5,10 @@ import * as logisticsCorridor from './scenes/logisticsCorridor.js';
 import * as taxiScene from './scenes/taxiScene.js';
 import * as tokyoStation from './scenes/tokyoStation.js';
 import * as juken from './scenes/juken.js';
+import * as pearlHarbor from './scenes/pearlHarbor.js';
+import * as anpo from './scenes/anpo.js';
+import * as yasuda from './scenes/yasuda.js';
+import * as sanrizuka from './scenes/sanrizuka.js';
 
 export const ARTWORKS = [
   {
@@ -83,5 +87,49 @@ export const ARTWORKS = [
     ariaLabel: '日本の受験戦争のピクセルアニメーション',
     stillTime: 44.0,
     module: juken,
+  },
+  {
+    id: 'pearl-harbor',
+    number: '08',
+    title: '真珠湾攻撃',
+    caption: 'Pearl Harbor, 1941.12.07',
+    description:
+      '1941年12月7日のオアフ島真珠湾。静かな朝の水面に航空編隊が迫り、フォード島と戦艦列から黒煙と炎が昇り、夕暮れまで長い煙がたなびく。',
+    ariaLabel: '真珠湾攻撃のピクセルアニメーション',
+    stillTime: 24.0,
+    module: pearlHarbor,
+  },
+  {
+    id: 'anpo',
+    number: '09',
+    title: '安保闘争',
+    caption: 'Anpo Protests, Tokyo 1960.06.15',
+    description:
+      '1960年6月15日の国会議事堂南通用門前。午後の集結から夕焼け、夜の投光器と放水と揺れる提灯を経て、静まり返る深夜までの記録。',
+    ariaLabel: '安保闘争のピクセルアニメーション',
+    stillTime: 34.0,
+    module: anpo,
+  },
+  {
+    id: 'yasuda',
+    number: '10',
+    title: '東大安田講堂事件',
+    caption: 'Yasuda Auditorium, 1969.01.18–19',
+    description:
+      '冬の銀杏並木が揺れる本郷に、放水の白い弧と催涙ガスの白煙が立ち昇る。夜を照らす投光器の光がみぞれの午後に静まり、時計台に静寂が戻る。',
+    ariaLabel: '東大安田講堂事件のピクセルアニメーション',
+    stillTime: 19.0,
+    module: yasuda,
+  },
+  {
+    id: 'sanrizuka',
+    number: '11',
+    title: '三里塚闘争',
+    caption: 'Sanrizuka, Narita 1971–1978',
+    description:
+      '朝霧の北総台地に農家の屋根と妨害鉄塔、並ぶA滑走路と管制塔。日中の白煙と対峙を越え、夕暮れを離陸する機影の脇に、畑の灯りがなお残る。',
+    ariaLabel: '三里塚闘争のピクセルアニメーション',
+    stillTime: 46.0,
+    module: sanrizuka,
   },
 ];
