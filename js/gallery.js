@@ -1,4 +1,4 @@
-import { ARTWORKS } from './catalog.js?v=20261221-4';
+import { ARTWORKS } from './catalog.js?v=20261221-5';
 
 const FRAME_MS = 1000 / 15;
 const SPEEDS = [0.5, 1, 2];
