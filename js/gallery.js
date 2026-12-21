@@ -1,11 +1,10 @@
-import { ARTWORKS } from './catalog.js';
+import { ARTWORKS } from './catalog.js?v=20261221-2';
 
 const FRAME_MS = 1000 / 15;
 const SPEEDS = [0.5, 1, 2];
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
 const controllers = new Map();
-let activeFilter = 'all';
 let globalPaused = reducedMotion.matches;
 
 const theater = {
@@ -30,11 +29,6 @@ function createArtworkSection(art, idx) {
   const section = document.createElement('article');
   section.className = 'artwork';
   section.id = `art-${art.id}`;
-  section.dataset.status = art.status;
-
-  const archiveBadge = art.status === 'archive'
-    ? '<span class="archive-tag">Archive</span>'
-    : '';
 
   section.innerHTML = `
     <div class="stage-canvas-wrap" title="クリックで拡大">
@@ -45,7 +39,6 @@ function createArtworkSection(art, idx) {
       <div class="artwork-label">
         <span class="artwork-num">${art.number}</span>
         <span class="artwork-name">${art.caption}</span>
-        ${archiveBadge}
       </div>
 
       <div class="artwork-right">
@@ -161,19 +154,6 @@ function createArtworkSection(art, idx) {
 }
 
 function setupHeaderControls() {
-  const buttons = document.querySelectorAll('[data-filter]');
-  buttons.forEach((btn) => {
-    btn.addEventListener('click', () => {
-      activeFilter = btn.dataset.filter || 'all';
-      buttons.forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
-      for (const ctrl of controllers.values()) {
-        const show = activeFilter === 'all' || ctrl.art.status === activeFilter;
-        ctrl.section.hidden = !show;
-        if (show) requestAnimationFrame(() => ctrl.resize());
-      }
-    });
-  });
-
   const globalToggle = document.getElementById('btn-global-play');
   if (globalToggle) {
     const syncBtn = () => {
@@ -375,7 +355,7 @@ function boot() {
     cancelAnimationFrame(resizeRaf);
     resizeRaf = requestAnimationFrame(() => {
       for (const ctrl of controllers.values()) {
-        if (!ctrl.section.hidden) ctrl.resize();
+        ctrl.resize();
       }
       if (theater.open && theater.scene && theater.canvas.clientWidth !== theater.lastWidth) {
         theater.lastWidth = theater.canvas.clientWidth;
@@ -402,7 +382,7 @@ function boot() {
     }
 
     for (const ctrl of controllers.values()) {
-      if (ctrl.visible && !ctrl.section.hidden && ctrl.playing && !ctrl.scrubbing) {
+      if (ctrl.visible && ctrl.playing && !ctrl.scrubbing) {
         ctrl.t += sec * SPEEDS[ctrl.speedIdx];
         ctrl.draw();
       }
