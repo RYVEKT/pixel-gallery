@@ -1,20 +1,20 @@
 :root {
   /* Deep-navy immersive canvas ground (seamless with scene NIGHT #0A1230) */
   --bg-ground: #0A1230;
-  --bg-elevated: rgba(255, 255, 255, 0.04);
-  --bg-hover: rgba(255, 255, 255, 0.09);
+  --bg-elevated: rgba(255, 255, 255, 0.08);
+  --bg-hover: rgba(255, 255, 255, 0.14);
 
-  /* Ink */
-  --ink-primary: rgba(248, 250, 252, 0.92);
-  --ink-secondary: rgba(143, 160, 204, 0.78);
-  --ink-muted: rgba(143, 160, 204, 0.44);
+  /* High-contrast Ink on #0A1230 */
+  --ink-primary: #FFFFFF;
+  --ink-secondary: #D6E0FA;
+  --ink-muted: #A4B5E0;
 
   /* Hairlines */
-  --line-subtle: rgba(143, 160, 204, 0.14);
-  --line-control: rgba(143, 160, 204, 0.28);
+  --line-subtle: rgba(164, 181, 224, 0.24);
+  --line-control: rgba(164, 181, 224, 0.44);
 
   /* Accent */
-  --accent-cobalt: #0055FF;
+  --accent-cobalt: #4D8BFF;
 
   /* Typography */
   --font-sans: "Inter", "Noto Sans JP", -apple-system, BlinkMacSystemFont, sans-serif;
