@@ -1,11 +1,12 @@
 /**
  * RYVEKT Pixel Gallery - 1960 Anpo Protests (June 15, 1960, National Diet South Gate, Tokyo)
- * Pure ES Module Canvas 2D pixel art animation.
+ * High-impact edition: pure ES Module Canvas 2D pixel art animation.
  * All rendering is a pure function of time `t` in [0, LOOP).
  *
  * Depiction policy: Depicts only architecture (National Diet Building), gates,
- * fences, police trucks, crowd silhouettes, banners/placards/lanterns, water-cannon arcs,
- * searchlights, lighting, and time progression. No depictions of injured/fallen persons.
+ * barbed-wire barricades, security trucks, dense crowd silhouettes, red flags,
+ * placards, glowing lanterns, sweeping searchlights, water-cannon arcs, lighting,
+ * and time progression. No depictions of fallen/injured persons.
  */
 
 export const LOOP = 64;
@@ -63,13 +64,6 @@ function modLoop(rawT) {
 
 /**
  * Piecewise timeline mapping t (0..64s) to JST on June 15–16, 1960.
- *   0.0 -> 13:00 (afternoon gathering around National Diet)
- *  16.0 -> 17:40 (confrontation builds at South Gate)
- *  28.0 -> 19:00 (sunset / dusk, water cannons & lanterns)
- *  42.0 -> 21:30 (night height, searchlights sweeping)
- *  54.0 -> 23:45 (crowds thinning)
- *  60.5 -> 00:45 (quiet late night)
- *  64.0 -> 01:00 (stillness)
  */
 const CLOCK_KEYS = [
   [0, 13 * 60],
@@ -97,13 +91,13 @@ export function clockAt(rawT) {
   return `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
 }
 
-// Sky palette keyframes (early summer Tokyo, June 15, 1960)
+// Dramatic high-contrast sky/stone keyframes (Tokyo, June 15, 1960)
 const SKY_KEYS = [
-  { t: 0.0, top: NIGHT_RGB, up: [44, 82, 138], mid: [106, 148, 192], hor: [198, 210, 218], stone: [212, 208, 198], stoneShade: [148, 144, 138], tree: [34, 62, 42], road: [58, 58, 66] },
-  { t: 14.0, top: NIGHT_RGB, up: [52, 74, 128], mid: [122, 126, 160], hor: [224, 164, 126], stone: [216, 196, 182], stoneShade: [138, 124, 118], tree: [28, 48, 38], road: [48, 48, 58] },
-  { t: 24.0, top: NIGHT_RGB, up: [46, 36, 86], mid: [142, 66, 82], hor: [232, 114, 74], stone: [186, 134, 124], stoneShade: [102, 74, 82], tree: [24, 30, 36], road: [38, 34, 48] },
-  { t: 32.0, top: NIGHT_RGB, up: [18, 24, 60], mid: [34, 38, 76], hor: [64, 54, 88], stone: [118, 120, 136], stoneShade: [62, 64, 84], tree: [14, 22, 32], road: [24, 26, 40] },
-  { t: 54.0, top: NIGHT_RGB, up: [12, 18, 48], mid: [18, 24, 58], hor: [30, 36, 70], stone: [104, 108, 126], stoneShade: [52, 56, 76], tree: [12, 18, 30], road: [18, 22, 36] },
+  { t: 0.0, top: NIGHT_RGB, up: [38, 86, 152], mid: [104, 154, 206], hor: [206, 222, 232], stone: [232, 228, 218], stoneShade: [148, 144, 138], tree: [30, 58, 38], road: [52, 54, 64] },
+  { t: 14.0, top: NIGHT_RGB, up: [54, 66, 128], mid: [142, 118, 152], hor: [242, 158, 112], stone: [232, 202, 186], stoneShade: [136, 114, 112], tree: [26, 44, 34], road: [44, 44, 56] },
+  { t: 24.0, top: NIGHT_RGB, up: [52, 28, 82], mid: [176, 56, 72], hor: [248, 108, 56], stone: [216, 134, 114], stoneShade: [98, 62, 74], tree: [20, 26, 32], road: [34, 30, 44] },
+  { t: 32.0, top: NIGHT_RGB, up: [14, 20, 54], mid: [28, 32, 70], hor: [54, 46, 82], stone: [138, 144, 164], stoneShade: [64, 68, 92], tree: [12, 18, 30], road: [20, 22, 36] },
+  { t: 54.0, top: NIGHT_RGB, up: [12, 18, 48], mid: [16, 22, 54], hor: [28, 34, 68], stone: [112, 118, 138], stoneShade: [52, 56, 78], tree: [10, 16, 28], road: [16, 20, 34] },
   { t: 64.0, top: NIGHT_RGB, up: NIGHT_RGB, mid: NIGHT_RGB, hor: NIGHT_RGB, stone: NIGHT_RGB, stoneShade: NIGHT_RGB, tree: NIGHT_RGB, road: NIGHT_RGB },
 ];
 
@@ -190,120 +184,118 @@ function fillCirclePx(data, W, cx, cy, rad, rgb, ditherAlpha = 1) {
   }
 }
 
-// Draw the iconic symmetrical National Diet Building (1936, granite, 65.45m central pyramid tower)
-function drawDietBuilding(data, W, baseY, stone, shade, nightLit) {
+// Commanding National Diet Building (dominant centerpiece, crisp stepped pyramid)
+function drawDietBuilding(data, W, baseY, stone, shade, nightLit, searchlightBoost) {
   const cx = Math.round(W * 0.5);
-  const wingSpan = Math.round(W * 0.72);
+  const wingSpan = Math.round(W * 0.84);
   const halfWing = Math.floor(wingSpan / 2);
-  const wingH = 19;
-  const towerW = Math.max(22, Math.round(W * 0.16));
+  const wingH = 22;
+  const towerW = Math.max(28, Math.round(W * 0.20));
   const halfT = Math.floor(towerW / 2);
-  const winColor = nightLit > 0.25 ? [246, 214, 134] : [48, 56, 72];
-  const winDim = nightLit > 0.25 ? [146, 126, 86] : [58, 66, 82];
-  const darkRecess = lerpRgb(shade, [20, 24, 38], 0.45);
 
-  // Main horizontal wings (left: House of Representatives, right: House of Councillors)
-  fillRectPx(data, W, cx - halfWing, baseY - wingH, wingSpan, wingH, stone);
-  // Roof cornice band
+  const litStone = searchlightBoost > 0.1 ? lerpRgb(stone, [238, 244, 255], searchlightBoost * 0.36) : stone;
+  const winColor = nightLit > 0.2 ? [255, 224, 134] : [38, 48, 66];
+  const winDim = nightLit > 0.2 ? [152, 128, 84] : [52, 62, 80];
+  const deepRecess = lerpRgb(shade, [14, 18, 30], 0.55);
+
+  // Main symmetrical granite wings
+  fillRectPx(data, W, cx - halfWing, baseY - wingH, wingSpan, wingH, litStone);
   fillRectPx(data, W, cx - halfWing - 1, baseY - wingH - 1, wingSpan + 2, 2, shade);
-  // Ground plinth
   fillRectPx(data, W, cx - halfWing, baseY - 3, wingSpan, 3, shade);
 
-  // Outer wing end-pavilions (slightly taller corner blocks)
-  const pavW = Math.max(10, Math.round(wingSpan * 0.11));
-  fillRectPx(data, W, cx - halfWing, baseY - wingH - 3, pavW, wingH + 3, stone);
-  fillRectPx(data, W, cx + halfWing - pavW, baseY - wingH - 3, pavW, wingH + 3, stone);
-  fillRectPx(data, W, cx - halfWing - 1, baseY - wingH - 4, pavW + 2, 1, shade);
-  fillRectPx(data, W, cx + halfWing - pavW - 1, baseY - wingH - 4, pavW + 2, 1, shade);
+  // Prominent outer corner pavilions
+  const pavW = Math.max(12, Math.round(wingSpan * 0.11));
+  fillRectPx(data, W, cx - halfWing, baseY - wingH - 4, pavW, wingH + 4, litStone);
+  fillRectPx(data, W, cx + halfWing - pavW, baseY - wingH - 4, pavW, wingH + 4, litStone);
+  fillRectPx(data, W, cx - halfWing - 1, baseY - wingH - 5, pavW + 2, 2, shade);
+  fillRectPx(data, W, cx + halfWing - pavW - 1, baseY - wingH - 5, pavW + 2, 2, shade);
 
-  // Symmetrical window rows across both wings
+  // Symmetrical window rows
   for (let row = 0; row < 3; row++) {
-    const wy = baseY - 6 - row * 4;
+    const wy = baseY - 7 - row * 5;
     for (let dx = 4; dx < halfWing - 3; dx += 4) {
       if (dx < halfT + 2) continue;
-      const litL = hash(dx * 7 + row * 19) > 0.28;
-      const litR = hash(dx * 11 + row * 23) > 0.28;
-      const cL = litL ? winColor : winDim;
-      const cR = litR ? winColor : winDim;
-      fillRectPx(data, W, cx - dx - 2, wy, 2, 2, cL);
-      fillRectPx(data, W, cx + dx, wy, 2, 2, cR);
+      const cL = hash(dx * 7 + row * 19) > 0.24 ? winColor : winDim;
+      const cR = hash(dx * 11 + row * 23) > 0.24 ? winColor : winDim;
+      fillRectPx(data, W, cx - dx - 2, wy, 2, 3, cL);
+      fillRectPx(data, W, cx + dx, wy, 2, 3, cR);
     }
   }
 
-  // Central tower base (stepped classical shaft)
-  const towerH = 26;
-  fillRectPx(data, W, cx - halfT, baseY - wingH - towerH, towerW, wingH + towerH, stone);
+  // Central tower shaft (commanding height)
+  const towerH = 29;
+  fillRectPx(data, W, cx - halfT, baseY - wingH - towerH, towerW, wingH + towerH, litStone);
   fillRectPx(data, W, cx - halfT - 1, baseY - wingH - 2, towerW + 2, 2, shade);
-  fillRectPx(data, W, cx - halfT - 1, baseY - wingH - 14, towerW + 2, 2, shade);
+  fillRectPx(data, W, cx - halfT - 1, baseY - wingH - 15, towerW + 2, 2, shade);
   fillRectPx(data, W, cx - halfT - 1, baseY - wingH - towerH, towerW + 2, 2, shade);
 
-  // Colonnade pillars on upper tower
+  // High-contrast upper colonnade pillars
   for (let px = cx - halfT + 3; px <= cx + halfT - 3; px += 4) {
-    fillRectPx(data, W, px, baseY - wingH - 23, 2, 9, darkRecess);
-    if (nightLit > 0.3) {
-      setPx(data, W, px, baseY - wingH - 20, winColor[0], winColor[1], winColor[2]);
+    fillRectPx(data, W, px, baseY - wingH - 26, 2, 11, deepRecess);
+    if (nightLit > 0.25) {
+      setPx(data, W, px, baseY - wingH - 22, winColor[0], winColor[1], winColor[2]);
     }
   }
 
-  // Central arched entrance portico
-  const portW = Math.max(10, Math.round(towerW * 0.62));
-  fillRectPx(data, W, cx - Math.floor(portW / 2), baseY - 12, portW, 12, shade);
-  fillRectPx(data, W, cx - Math.floor(portW / 2) + 2, baseY - 9, portW - 4, 9, darkRecess);
-  if (nightLit > 0.25) {
-    fillRectPx(data, W, cx - 2, baseY - 6, 4, 4, winColor);
+  // Grand arched central portico
+  const portW = Math.max(14, Math.round(towerW * 0.64));
+  fillRectPx(data, W, cx - Math.floor(portW / 2), baseY - 14, portW, 14, shade);
+  fillRectPx(data, W, cx - Math.floor(portW / 2) + 2, baseY - 11, portW - 4, 11, deepRecess);
+  if (nightLit > 0.2) {
+    fillRectPx(data, W, cx - 3, baseY - 7, 6, 5, winColor);
   }
 
-  // Iconic stepped pyramid roof of the National Diet Building
+  // Iconic stepped pyramid roof dominating the skyline
   const pyrBaseY = baseY - wingH - towerH - 1;
-  const pyrH = 14;
+  const pyrH = 16;
+  const hiEdge = lerpRgb(litStone, [252, 250, 244], 0.55);
   for (let py = 0; py < pyrH; py++) {
     const w = Math.max(2, Math.round(towerW * (1 - py / pyrH)));
     const x0 = cx - Math.floor(w / 2);
-    fillRectPx(data, W, x0, pyrBaseY - py, w, 1, py % 3 === 0 ? shade : stone);
-    // Subtle sunlit/moonlit left edge
-    setPx(data, W, x0, pyrBaseY - py, lerpRgb(stone, [242, 240, 232], 0.35)[0], lerpRgb(stone, [242, 240, 232], 0.35)[1], lerpRgb(stone, [242, 240, 232], 0.35)[2]);
+    fillRectPx(data, W, x0, pyrBaseY - py, w, 1, py % 3 === 0 ? shade : litStone);
+    setPx(data, W, x0, pyrBaseY - py, hiEdge[0], hiEdge[1], hiEdge[2]);
+    setPx(data, W, x0 + w - 1, pyrBaseY - py, shade[0], shade[1], shade[2]);
   }
-  // Flagpole / finial
+  // Finial & red aviation beacon
   fillRectPx(data, W, cx, pyrBaseY - pyrH - 3, 1, 4, shade);
-  // Subtle red aviation beacon at night
-  if (nightLit > 0.5) {
-    setPx(data, W, cx, pyrBaseY - pyrH - 4, 240, 74, 64);
+  if (nightLit > 0.4) {
+    setPx(data, W, cx, pyrBaseY - pyrH - 4, 255, 58, 48);
   }
 }
 
-// Police / security truck silhouette lined up inside the South Gate
+// Solid black security/police truck forming the barricade wall behind the South Gate
 function drawSecurityTruck(data, W, x, baseY, lightsOn, t, phase) {
-  const body = [34, 40, 54];
-  const cab = [46, 54, 70];
-  const wheel = [18, 20, 26];
-  const canvasTop = [64, 68, 76];
+  const body = [18, 22, 32];
+  const cab = [28, 34, 48];
+  const wheel = [10, 12, 18];
+  const canvasTop = [44, 48, 60];
 
-  // Truck bed + tarpaulin canopy
-  fillRectPx(data, W, x, baseY - 9, 14, 5, canvasTop);
-  fillRectPx(data, W, x, baseY - 4, 14, 3, body);
-  // Cab facing left toward gate
-  fillRectPx(data, W, x - 5, baseY - 7, 5, 6, cab);
-  fillRectPx(data, W, x - 4, baseY - 6, 3, 2, [104, 128, 152]);
+  fillRectPx(data, W, x, baseY - 11, 18, 6, canvasTop);
+  fillRectPx(data, W, x, baseY - 5, 18, 4, body);
+  // Cab
+  fillRectPx(data, W, x - 6, baseY - 8, 6, 7, cab);
+  fillRectPx(data, W, x - 5, baseY - 7, 4, 2, [118, 146, 178]);
   // Wheels
-  fillRectPx(data, W, x - 3, baseY - 2, 3, 2, wheel);
+  fillRectPx(data, W, x - 4, baseY - 2, 3, 2, wheel);
   fillRectPx(data, W, x + 2, baseY - 2, 3, 2, wheel);
-  fillRectPx(data, W, x + 9, baseY - 2, 3, 2, wheel);
+  fillRectPx(data, W, x + 12, baseY - 2, 3, 2, wheel);
 
-  // Headlight beam & roof beacon at night
+  // Blazing headlights & blinking red roof beacon at night
   if (lightsOn) {
-    setPx(data, W, x - 5, baseY - 3, 255, 242, 184);
-    for (let dx = 1; dx <= 8; dx++) {
-      blendPx(data, W, x - 5 - dx, baseY - 3, 255, 232, 150, 0.25 * (1 - dx / 9));
-      blendPx(data, W, x - 5 - dx, baseY - 2, 255, 232, 150, 0.16 * (1 - dx / 9));
+    fillRectPx(data, W, x - 6, baseY - 4, 1, 2, [255, 248, 198]);
+    for (let dx = 1; dx <= 12; dx++) {
+      blendPx(data, W, x - 6 - dx, baseY - 4, 255, 238, 162, 0.34 * (1 - dx / 13));
+      blendPx(data, W, x - 6 - dx, baseY - 3, 255, 238, 162, 0.24 * (1 - dx / 13));
+      blendPx(data, W, x - 6 - dx, baseY - 2, 255, 238, 162, 0.14 * (1 - dx / 13));
     }
-    const blink = Math.sin(t * 7.2 + phase) > 0.1;
-    if (blink) {
-      setPx(data, W, x - 3, baseY - 8, 244, 58, 48);
+    if (Math.sin(t * 7.8 + phase) > -0.1) {
+      fillCirclePx(data, W, x - 3, baseY - 9, 2.2, [255, 58, 48], 0.55);
+      setPx(data, W, x - 3, baseY - 9, 255, 120, 108);
     }
   }
 }
 
-// Sweeping searchlight beam (pure function of t)
+// Thick, bold white sweeping searchlight beam slicing through night sky
 function drawSearchlight(data, W, ox, oy, targetX, targetY, width, intensity) {
   if (intensity <= 0.02) return;
   const dx = targetX - ox;
@@ -313,95 +305,123 @@ function drawSearchlight(data, W, ox, oy, targetX, targetY, width, intensity) {
     const f = i / steps;
     const cx = ox + dx * f;
     const cy = oy + dy * f;
-    const halfW = 0.6 + f * width;
-    const alpha = intensity * (1 - f * 0.65) * 0.34;
+    const halfW = 1.0 + f * width;
+    const alpha = intensity * (1 - f * 0.45) * 0.46;
     for (let wx = -Math.ceil(halfW); wx <= Math.ceil(halfW); wx++) {
-      const falloff = 1 - Math.abs(wx) / (halfW + 0.5);
+      const falloff = 1 - Math.abs(wx) / (halfW + 0.6);
       if (falloff > 0) {
-        blendPx(data, W, Math.round(cx + wx), Math.round(cy), 228, 238, 255, alpha * falloff);
+        blendPx(data, W, Math.round(cx + wx), Math.round(cy), 238, 246, 255, alpha * falloff);
       }
     }
   }
 }
 
-// Water-cannon parabolic jet (iconic visual of the June 15 South Gate confrontation)
+// Vivid white parabolic water-cannon arc & explosive mist spray
 function drawWaterCannon(data, W, x0, y0, x1, y1, peakH, t, intensity, seed) {
   if (intensity <= 0.02) return;
-  const steps = 42;
+  const steps = 54;
   for (let i = 0; i <= steps; i++) {
     const f = i / steps;
     const px = lerp(x0, x1, f);
     const arc = Math.sin(f * Math.PI) * peakH;
-    const jitter = Math.sin(f * 26 - t * 18 + seed) * (0.4 + f * 1.4);
+    const jitter = Math.sin(f * 28 - t * 22 + seed) * (0.35 + f * 1.6);
     const py = lerp(y0, y1, f) - arc + jitter;
-    const spread = f > 0.7 ? 2.4 : f > 0.4 ? 1.4 : 0.8;
-    const col = f > 0.75 ? [204, 224, 240] : [238, 246, 255];
-    fillCirclePx(data, W, px, py, spread, col, intensity * (0.65 + 0.35 * (1 - f * 0.4)));
+    const rad = f > 0.72 ? 3.2 : f > 0.35 ? 2.1 : 1.3;
+    const col = f > 0.75 ? [216, 238, 255] : [255, 255, 255];
+    fillCirclePx(data, W, px, py, rad, col, intensity * (0.78 + 0.22 * (1 - f * 0.3)));
   }
-  // Mist spray at impact zone
-  for (let m = 0; m < 10; m++) {
-    const mx = x1 + (hash(m * 17 + Math.floor(t * 10) + seed) - 0.5) * 14;
-    const my = y1 - hash(m * 29 + Math.floor(t * 10) + seed) * 10;
-    blendPx(data, W, mx, my, 214, 232, 248, 0.45 * intensity);
+  // Dramatic splash burst at impact zone
+  for (let m = 0; m < 18; m++) {
+    const mx = x1 + (hash(m * 17 + Math.floor(t * 14) + seed) - 0.5) * 20;
+    const my = y1 - hash(m * 29 + Math.floor(t * 14) + seed) * 14;
+    fillCirclePx(data, W, mx, my, 1.3, [238, 248, 255], 0.65 * intensity);
   }
 }
 
-// Crowd silhouette with raised placards, banners (nobori), and swaying night lanterns
+// Coiled barbed-wire silhouette across the barricade fence
+function drawBarbedWire(data, W, y, x0, x1) {
+  const wire = [14, 16, 24];
+  const glint = [132, 144, 162];
+  for (let x = x0; x < x1; x++) {
+    const wy = y + Math.round(Math.sin(x * 0.95) * 1.5);
+    setPx(data, W, x, wy, wire[0], wire[1], wire[2]);
+    if (x % 6 === 0) {
+      setPx(data, W, x, wy - 1, glint[0], glint[1], glint[2]);
+    }
+  }
+}
+
+// Overwhelming surging crowd with red flags, large white 「安保反対」 placards, and red lantern sea
 function drawCrowd(data, W, baseY, crowdDensity, nightLit, t) {
   if (crowdDensity <= 0.02) return;
-  const sil1 = [16, 18, 28];
-  const sil2 = [26, 28, 42];
-  const bannerCols = [
-    [194, 46, 46],   // deep red
-    [226, 220, 206], // off-white placard
-    [54, 88, 148],   // slate blue
-    [224, 188, 86],  // amber/gold
-  ];
+  const sil1 = [12, 14, 24];
+  const sil2 = [22, 24, 38];
+  const crimson = [228, 36, 34];
+  const whiteCard = [246, 244, 236];
+  const ink = [20, 20, 28];
 
-  const count = Math.floor(W * 0.85 * crowdDensity);
-  for (let i = 0; i < count; i++) {
+  // Dense foreground mass surging in a rhythmic zigzag wave
+  const total = Math.floor(W * 1.45 * crowdDensity);
+  for (let i = 0; i < total; i++) {
     const seed = hash(i * 53 + 11);
-    const px = Math.round(W * (0.04 + seed * 0.92));
-    const sway = Math.sin(t * 2.2 + i * 0.7) * 0.8;
-    const rowOff = (i % 3) * 3;
+    const zigzag = Math.sin(t * 3.1 + Math.floor(i / 6) * 0.7) * 2.2;
+    const px = Math.round(W * (0.01 + seed * 0.98) + zigzag * 0.5);
+    const rowOff = (i % 4) * 3;
     const py = baseY + rowOff;
-    const h = 6 + (i % 3);
+    const h = 7 + (i % 3);
     const bodyCol = (i & 1) === 0 ? sil1 : sil2;
 
-    // Head & torso silhouette (upright demonstrators)
-    fillRectPx(data, W, px - 1, py - h + 2, 3, h - 1, bodyCol);
+    fillRectPx(data, W, px - 1, py - h + 2, 3, h, bodyCol);
     fillRectPx(data, W, px, py - h, 2, 2, bodyCol);
+  }
 
-    // Placards & tall nobori banners
-    if (i % 7 === 0) {
-      const bCol = bannerCols[i % bannerCols.length];
+  // Hero layer: towering red flags, large white placards, and sea of glowing red lanterns
+  const flagCount = Math.floor(W * 0.14 * crowdDensity);
+  for (let i = 0; i < flagCount; i++) {
+    const u = (i + 0.5) / Math.max(1, flagCount) + (hash(i * 31) - 0.5) * 0.05;
+    const px = Math.round(clamp(u, 0.04, 0.96) * W);
+    const sway = Math.sin(t * 3.4 + i * 1.1) * 1.8;
+    const py = baseY + (i % 3) * 2;
+    const poleH = 16 + (i % 6);
+
+    if (i % 3 === 0) {
+      // Large white placard with bold dark horizontal/vertical strokes evoking 「安保反対」
+      const bx = Math.round(px + sway * 0.7);
+      const by = py - 8 - poleH;
+      fillRectPx(data, W, bx, by + 6, 1, poleH, [72, 64, 56]);
+      fillRectPx(data, W, bx - 6, by, 13, 7, whiteCard);
+      // Dark crisp border
+      fillRectPx(data, W, bx - 6, by, 13, 1, [164, 158, 148]);
+      // 4 crisp glyph-like pixel marks
+      fillRectPx(data, W, bx - 5, by + 2, 2, 3, ink);
+      fillRectPx(data, W, bx - 2, by + 2, 2, 3, crimson);
+      fillRectPx(data, W, bx + 1, by + 2, 2, 3, ink);
+      fillRectPx(data, W, bx + 4, by + 2, 2, 3, crimson);
+    } else {
+      // Tall waving crimson protest flag
       const bx = Math.round(px + sway);
-      const poleH = 12 + (i % 5);
-      fillRectPx(data, W, bx, py - h - poleH, 1, poleH, [78, 70, 62]);
-      fillRectPx(data, W, bx - 3, py - h - poleH, 7, 4, bCol);
-      // Horizontal text-like accent bar
-      setPx(data, W, bx - 2, py - h - poleH + 1, 28, 26, 26);
-      setPx(data, W, bx, py - h - poleH + 1, 28, 26, 26);
-      setPx(data, W, bx + 2, py - h - poleH + 1, 28, 26, 26);
-    } else if (i % 11 === 0) {
-      // Vertical nobori flag
-      const bCol = bannerCols[(i + 1) % bannerCols.length];
-      const bx = Math.round(px + sway * 1.4);
-      const poleH = 16 + (i % 6);
-      fillRectPx(data, W, bx, py - h - poleH, 1, poleH, [64, 58, 54]);
-      fillRectPx(data, W, bx + 1, py - h - poleH + 1, 3, 10, bCol);
+      const by = py - 9 - poleH;
+      fillRectPx(data, W, bx, by, 1, poleH + 3, [58, 52, 48]);
+      const wave = Math.sin(t * 5.2 + i) > 0 ? 0 : 1;
+      fillRectPx(data, W, bx + 1, by, 8, 5, crimson);
+      fillRectPx(data, W, bx + 7, by + wave, 3, 4, [186, 26, 26]);
+      // White horizontal banner stripe
+      fillRectPx(data, W, bx + 2, by + 2, 6, 1, [248, 224, 212]);
     }
+  }
 
-    // Glowing paper lanterns (chochin) during dusk and night
-    if (nightLit > 0.25 && i % 8 === 0) {
-      const lx = Math.round(px + sway * 1.1);
-      const ly = py - h - 5 - (i % 3);
-      const pulse = 0.8 + 0.2 * Math.sin(t * 4.1 + i * 1.3);
-      const warm = i % 16 === 0 ? [246, 98, 74] : [252, 206, 114];
-      // Soft radial glow
-      fillCirclePx(data, W, lx, ly, 3.2, warm, 0.24 * nightLit * pulse);
-      // Lantern body
-      fillRectPx(data, W, lx - 1, ly - 1, 2, 3, warm);
+  // Sea of glowing red paper lanterns (chochin) from dusk through night
+  if (nightLit > 0.16) {
+    const lanternCount = Math.floor(W * 0.24 * crowdDensity);
+    for (let i = 0; i < lanternCount; i++) {
+      const lx = Math.round(W * (0.03 + hash(i * 47 + 5) * 0.94) + Math.sin(t * 2.8 + i) * 1.1);
+      const ly = baseY - 9 - (i % 4) * 3;
+      const pulse = 0.8 + 0.2 * Math.sin(t * 4.6 + i * 1.7);
+      const redGlow = [252, 68, 48];
+      const core = [255, 198, 128];
+      fillCirclePx(data, W, lx, ly, 4.2, redGlow, 0.30 * nightLit * pulse);
+      fillRectPx(data, W, lx - 1, ly - 1, 3, 3, redGlow);
+      setPx(data, W, lx, ly, core[0], core[1], core[2]);
     }
   }
 }
@@ -428,26 +448,26 @@ export function createScene(canvas) {
     const t = modLoop(rawT);
     const data = imgData.data;
     const pal = samplePalette(t);
-    const dietBaseY = 74;
-    const fenceY = 86;
-    const roadTop = 86;
+    const dietBaseY = 72;
+    const fenceY = 85;
+    const roadTop = 85;
 
-    const nightLit = smoothstep(20.0, 29.0, t);
-    const duskGlow = smoothstep(16.0, 24.0, t) * (1 - smoothstep(27.0, 34.0, t));
+    const nightLit = smoothstep(19.0, 28.0, t);
+    const duskGlow = smoothstep(15.0, 24.0, t) * (1 - smoothstep(27.0, 34.0, t));
     const crowdDensity =
-      lerp(0.32, 0.92, smoothstep(0.0, 14.0, t)) *
+      lerp(0.45, 1.0, smoothstep(0.0, 12.0, t)) *
       (1 - smoothstep(46.0, 59.0, t) * 0.94);
-    const waterActive = smoothstep(22.0, 25.0, t) * (1 - smoothstep(43.0, 47.0, t));
-    const searchlightActive = smoothstep(26.0, 30.0, t) * (1 - smoothstep(50.0, 56.0, t));
+    const waterActive = smoothstep(21.0, 24.0, t) * (1 - smoothstep(43.5, 47.0, t));
+    const searchlightActive = smoothstep(25.0, 29.0, t) * (1 - smoothstep(50.0, 56.0, t));
 
-    // 1. Sky gradient with 4x4 Bayer dithering; top edge locked to NIGHT (#0a1230)
+    // 1. Sky with 4x4 Bayer dithering; top 3 rows locked to NIGHT (#0a1230)
     for (let y = 0; y < dietBaseY; y++) {
       const f = y / (dietBaseY - 1);
       let c0, c1, lf;
-      if (f < 0.25) {
-        c0 = pal.top; c1 = pal.up; lf = f / 0.25;
+      if (f < 0.24) {
+        c0 = pal.top; c1 = pal.up; lf = f / 0.24;
       } else if (f < 0.60) {
-        c0 = pal.up; c1 = pal.mid; lf = (f - 0.25) / 0.35;
+        c0 = pal.up; c1 = pal.mid; lf = (f - 0.24) / 0.36;
       } else {
         c0 = pal.mid; c1 = pal.hor; lf = (f - 0.60) / 0.40;
       }
@@ -457,53 +477,52 @@ export function createScene(canvas) {
       }
     }
 
-    // 2. Subtle night stars
+    // 2. Night stars
     if (nightLit > 0.3) {
       for (let i = 0; i < 24; i++) {
         const sx = Math.floor(hash(i * 41 + 9) * W);
-        const sy = 5 + Math.floor(hash(i * 37 + 3) * 28);
+        const sy = 5 + Math.floor(hash(i * 37 + 3) * 26);
         const twinkle = 0.6 + 0.4 * Math.sin(t * 2.1 + i * 2.3);
         if (nightLit * twinkle > 0.5) {
-          const b = Math.round(170 + 70 * twinkle);
+          const b = Math.round(176 + 70 * twinkle);
           setPx(data, W, sx, sy, b - 10, b - 5, b);
         }
       }
     }
 
-    // 3. Soft evening clouds drifting across Nagatacho
-    const cloudCol = duskGlow > 0.2 ? [174, 88, 86] : nightLit > 0.5 ? [28, 34, 62] : [224, 226, 228];
+    // 3. Dramatic clouds catching sunset crimson
+    const cloudCol = duskGlow > 0.15 ? [214, 78, 72] : nightLit > 0.5 ? [26, 32, 60] : [232, 236, 240];
     for (let i = 0; i < 5; i++) {
-      const cx = ((hash(i * 23 + 2) * W + t * 0.5) % (W + 40)) - 20;
-      const cy = 18 + (i % 3) * 8;
-      fillCirclePx(data, W, cx, cy, 6 + (i % 2) * 3, cloudCol, 0.55);
-      fillCirclePx(data, W, cx + 6, cy + 1, 5, cloudCol, 0.48);
+      const cx = ((hash(i * 23 + 2) * W + t * 0.55) % (W + 40)) - 20;
+      const cy = 17 + (i % 3) * 8;
+      fillCirclePx(data, W, cx, cy, 7 + (i % 2) * 3, cloudCol, 0.58);
+      fillCirclePx(data, W, cx + 6, cy + 1, 5, cloudCol, 0.5);
     }
 
-    // 4. Sweeping searchlights behind/over the National Diet Building at night
+    // 4. Sweeping diagonal white searchlights behind the Diet Building
     if (searchlightActive > 0.02) {
-      const s1TargetX = W * (0.28 + 0.24 * Math.sin(t * 0.62));
-      const s2TargetX = W * (0.72 + 0.22 * Math.cos(t * 0.53 + 1.1));
-      drawSearchlight(data, W, Math.round(W * 0.22), fenceY - 4, s1TargetX, 6, 11, searchlightActive);
-      drawSearchlight(data, W, Math.round(W * 0.78), fenceY - 4, s2TargetX, 8, 11, searchlightActive);
+      const s1X = W * (0.34 + 0.28 * Math.sin(t * 0.68));
+      const s2X = W * (0.66 + 0.28 * Math.cos(t * 0.58 + 0.9));
+      drawSearchlight(data, W, Math.round(W * 0.14), fenceY - 2, s1X, 4, 15, searchlightActive);
+      drawSearchlight(data, W, Math.round(W * 0.86), fenceY - 2, s2X, 4, 15, searchlightActive);
     }
 
-    // 5. Flanking Nagatacho trees (ginkgo / camphor silhouettes around the Diet)
+    // 5. Flanking Nagatacho tree silhouettes
     for (let x = 0; x < W; x++) {
       const edgeDist = Math.min(x, W - 1 - x);
-      const isSide = edgeDist < W * 0.19;
-      if (isSide) {
-        const crown = 10 + Math.round(Math.sin(x * 0.28) * 3 + Math.cos(x * 0.13) * 2.5);
-        fillRectPx(data, W, x, dietBaseY - crown, 1, crown + 12, pal.tree);
+      if (edgeDist < W * 0.14) {
+        const crown = 11 + Math.round(Math.sin(x * 0.28) * 3 + Math.cos(x * 0.13) * 2.5);
+        fillRectPx(data, W, x, dietBaseY - crown, 1, crown + 14, pal.tree);
       }
     }
 
-    // 6. National Diet Building (symmetrical granite landmark)
-    drawDietBuilding(data, W, dietBaseY, pal.stone, pal.stoneShade, nightLit);
+    // 6. Commanding National Diet Building centerpiece
+    drawDietBuilding(data, W, dietBaseY, pal.stone, pal.stoneShade, nightLit, searchlightActive);
 
-    // 7. Courtyard ground & asphalt road foreground
+    // 7. Courtyard & asphalt avenue
     for (let y = dietBaseY; y < H; y++) {
       const isRoad = y >= roadTop;
-      const base = isRoad ? pal.road : lerpRgb(pal.stoneShade, [34, 38, 46], 0.45);
+      const base = isRoad ? pal.road : lerpRgb(pal.stoneShade, [30, 34, 42], 0.5);
       for (let x = 0; x < W; x++) {
         let c = base;
         if (isRoad && ((x + y * 2) % 13 === 0)) {
@@ -513,27 +532,26 @@ export function createScene(canvas) {
       }
     }
 
-    // Wet pavement reflections at night (lanterns, streetlamps, water-cannon spray)
-    if (nightLit > 0.25) {
-      const refStrength = nightLit * (waterActive > 0.1 ? 0.55 : 0.30);
-      for (let i = 0; i < 16; i++) {
-        const rx = Math.round(W * (0.08 + hash(i * 61) * 0.84));
-        const ry = roadTop + 4 + Math.floor(hash(i * 29) * (H - roadTop - 8));
-        const rw = 3 + (i % 4) * 2;
-        const rc = i % 3 === 0 ? [246, 178, 92] : i % 3 === 1 ? [216, 86, 74] : [188, 212, 236];
+    // Wet pavement red-and-white shimmer reflections at night
+    if (nightLit > 0.2) {
+      const refStrength = nightLit * (waterActive > 0.1 ? 0.65 : 0.34);
+      for (let i = 0; i < 20; i++) {
+        const rx = Math.round(W * (0.04 + hash(i * 61) * 0.92));
+        const ry = roadTop + 3 + Math.floor(hash(i * 29) * (H - roadTop - 6));
+        const rw = 4 + (i % 4) * 2;
+        const rc = i % 2 === 0 ? [252, 74, 52] : [212, 232, 255];
         for (let dx = 0; dx < rw; dx++) {
-          blendPx(data, W, rx + dx, ry, rc[0], rc[1], rc[2], refStrength * (0.6 + 0.4 * Math.sin(t * 3 + i)));
+          blendPx(data, W, rx + dx, ry, rc[0], rc[1], rc[2], refStrength * (0.65 + 0.35 * Math.sin(t * 3.5 + i)));
         }
       }
     }
 
-    // 8. South Gate (南通用門) & iron perimeter fence
-    const gateW = Math.max(24, Math.round(W * 0.18));
+    // 8. South Gate (南通用門), iron fence & coiled barbed wire
+    const gateW = Math.max(28, Math.round(W * 0.22));
     const gateLeft = Math.round(W * 0.5 - gateW / 2);
     const gateRight = gateLeft + gateW;
 
-    // Iron fence bars across the left and right sides
-    const fenceCol = [24, 28, 36];
+    const fenceCol = [18, 22, 30];
     fillRectPx(data, W, 0, fenceY - 8, gateLeft, 1, fenceCol);
     fillRectPx(data, W, gateRight, fenceY - 8, W - gateRight, 1, fenceCol);
     fillRectPx(data, W, 0, fenceY - 2, gateLeft, 2, pal.stoneShade);
@@ -542,49 +560,55 @@ export function createScene(canvas) {
       if (x > gateLeft - 1 && x < gateRight + 1) continue;
       fillRectPx(data, W, x, fenceY - 9, 1, 7, fenceCol);
     }
+    drawBarbedWire(data, W, fenceY - 10, 0, gateLeft);
+    drawBarbedWire(data, W, fenceY - 10, gateRight, W);
 
-    // Stone gate pillars framing the South Gate
-    fillRectPx(data, W, gateLeft - 4, fenceY - 12, 5, 12, pal.stone);
-    fillRectPx(data, W, gateRight, fenceY - 12, 5, 12, pal.stone);
-    fillRectPx(data, W, gateLeft - 5, fenceY - 13, 7, 1, pal.stoneShade);
-    fillRectPx(data, W, gateRight - 1, fenceY - 13, 7, 1, pal.stoneShade);
+    // Stone gate pillars
+    fillRectPx(data, W, gateLeft - 4, fenceY - 13, 5, 13, pal.stone);
+    fillRectPx(data, W, gateRight, fenceY - 13, 5, 13, pal.stone);
+    fillRectPx(data, W, gateLeft - 5, fenceY - 14, 7, 1, pal.stoneShade);
+    fillRectPx(data, W, gateRight - 1, fenceY - 14, 7, 1, pal.stoneShade);
 
-    // Gate lamp globes (always warm amber at dusk/night)
-    if (nightLit > 0.18) {
-      const lamp = [255, 224, 148];
-      fillCirclePx(data, W, gateLeft - 2, fenceY - 15, 3.8, lamp, 0.25 * nightLit);
-      fillCirclePx(data, W, gateRight + 2, fenceY - 15, 3.8, lamp, 0.25 * nightLit);
-      fillRectPx(data, W, gateLeft - 3, fenceY - 15, 2, 2, lamp);
-      fillRectPx(data, W, gateRight + 1, fenceY - 15, 2, 2, lamp);
+    if (nightLit > 0.15) {
+      const lamp = [255, 228, 148];
+      fillCirclePx(data, W, gateLeft - 2, fenceY - 16, 4.2, lamp, 0.28 * nightLit);
+      fillCirclePx(data, W, gateRight + 2, fenceY - 16, 4.2, lamp, 0.28 * nightLit);
+      fillRectPx(data, W, gateLeft - 3, fenceY - 16, 2, 2, lamp);
+      fillRectPx(data, W, gateRight + 1, fenceY - 16, 2, 2, lamp);
     }
 
-    // 9. Police / security truck row parked behind the South Gate
-    const truckPositions = [gateLeft - 20, Math.round(W * 0.5) - 6, gateRight + 8];
-    for (let i = 0; i < truckPositions.length; i++) {
-      drawSecurityTruck(data, W, truckPositions[i], fenceY + 1, nightLit > 0.25, t, i * 2.1);
+    // 9. Solid wall of black security trucks blocking the South Gate
+    const truckXs = [gateLeft - 22, gateLeft - 2, Math.round(W * 0.5) + 4, gateRight + 12];
+    for (let i = 0; i < truckXs.length; i++) {
+      drawSecurityTruck(data, W, truckXs[i], fenceY + 2, nightLit > 0.22, t, i * 1.9);
     }
 
-    // 10. Iconic white parabolic water-cannon jets during peak South Gate confrontation
+    // 10. Bold white parabolic water-cannon arcs blasting out from the gate
     if (waterActive > 0.02) {
-      drawWaterCannon(data, W, gateLeft + 6, fenceY - 6, W * 0.26, roadTop + 14, 18, t, waterActive, 1);
-      drawWaterCannon(data, W, gateRight - 6, fenceY - 6, W * 0.72, roadTop + 15, 20, t, waterActive, 2);
+      drawWaterCannon(data, W, gateLeft + 8, fenceY - 7, W * 0.22, roadTop + 13, 24, t, waterActive, 1);
+      drawWaterCannon(data, W, gateRight - 8, fenceY - 7, W * 0.78, roadTop + 14, 26, t, waterActive, 2);
     }
 
-    // 11. Crowd of students & citizens with placards, nobori banners, and lanterns
+    // 11. Foreground sea of demonstrators with red flags, white 「安保反対」 placards & red lanterns
     drawCrowd(data, W, roadTop + 16, crowdDensity, nightLit, t);
 
-    // 12. Streetlamps framing left and right foreground
-    const lampXs = [Math.round(W * 0.08), Math.round(W * 0.92)];
+    // 12. Foreground diagonal searchlight wash cutting across crowd at night
+    if (searchlightActive > 0.05) {
+      drawSearchlight(data, W, Math.round(W * 0.5), fenceY - 6, W * (0.28 + 0.16 * Math.sin(t * 0.9)), H - 4, 18, searchlightActive * 0.45);
+    }
+
+    // 13. Streetlamps framing left and right foreground
+    const lampXs = [Math.round(W * 0.06), Math.round(W * 0.94)];
     for (const lx of lampXs) {
-      fillRectPx(data, W, lx, roadTop - 16, 2, 32, [22, 26, 36]);
-      fillRectPx(data, W, lx - 2, roadTop - 17, 6, 1, [22, 26, 36]);
+      fillRectPx(data, W, lx, roadTop - 18, 2, 34, [18, 22, 32]);
+      fillRectPx(data, W, lx - 2, roadTop - 19, 6, 1, [18, 22, 32]);
       if (nightLit > 0.15) {
-        fillCirclePx(data, W, lx + 1, roadTop - 15, 5.5, [252, 214, 134], 0.20 * nightLit);
-        fillRectPx(data, W, lx, roadTop - 16, 2, 2, [255, 238, 184]);
+        fillCirclePx(data, W, lx + 1, roadTop - 17, 6.0, [255, 222, 138], 0.24 * nightLit);
+        fillRectPx(data, W, lx, roadTop - 18, 2, 2, [255, 244, 196]);
       }
     }
 
-    // 13. Smooth 4x4 Bayer dissolve to NIGHT (#0a1230) at loop start (t<2.0) and end (t>60.5)
+    // 14. Smooth 4x4 Bayer dissolve to NIGHT (#0a1230) at loop start (t<2.0) and end (t>60.5)
     let fade = 0;
     if (t < 2.0) fade = 1 - t / 2.0;
     else if (t > 60.5) fade = (t - 60.5) / (LOOP - 60.5);

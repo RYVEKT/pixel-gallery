@@ -5,10 +5,10 @@ import * as logisticsCorridor from './scenes/logisticsCorridor.js';
 import * as taxiScene from './scenes/taxiScene.js';
 import * as tokyoStation from './scenes/tokyoStation.js';
 import * as juken from './scenes/juken.js';
-import * as pearlHarbor from './scenes/pearlHarbor.js';
-import * as anpo from './scenes/anpo.js';
-import * as yasuda from './scenes/yasuda.js';
-import * as sanrizuka from './scenes/sanrizuka.js';
+import * as pearlHarbor from './scenes/pearlHarbor.js?v=20261221-6';
+import * as anpo from './scenes/anpo.js?v=20261221-6';
+import * as yasuda from './scenes/yasuda.js?v=20261221-6';
+import * as sanrizuka from './scenes/sanrizuka.js?v=20261221-6';
 
 export const ARTWORKS = [
   {
