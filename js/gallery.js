@@ -1,4 +1,4 @@
-import { ARTWORKS } from './catalog.js?v=20261221-2';
+import { ARTWORKS } from './catalog.js?v=20261221-3';
 
 const FRAME_MS = 1000 / 15;
 const SPEEDS = [0.5, 1, 2];
@@ -35,30 +35,35 @@ function createArtworkSection(art, idx) {
       <canvas class="stage-canvas" role="img" aria-label="${art.ariaLabel}" data-canvas></canvas>
     </div>
 
-    <div class="artwork-bar">
-      <div class="artwork-label">
-        <span class="artwork-num">${art.number}</span>
-        <span class="artwork-name">${art.caption}</span>
+    <div class="artwork-placard">
+      <div class="artwork-top">
+        <div class="artwork-heading">
+          <span class="artwork-num">${art.number}</span>
+          <h2 class="artwork-title">${art.title}</h2>
+          <span class="artwork-caption">${art.caption}</span>
+        </div>
+
+        <div class="artwork-right">
+          <div class="hover-controls">
+            <button type="button" class="ctrl-btn" data-play aria-label="再生・一時停止">${globalPaused ? '▶' : '❚❚'}</button>
+            <input
+              type="range"
+              class="scrubber"
+              min="0"
+              max="${art.module.LOOP}"
+              step="0.1"
+              value="${reducedMotion.matches ? art.stillTime : 0}"
+              aria-label="再生位置"
+              data-scrubber
+            >
+            <button type="button" class="ctrl-btn" data-speed aria-label="再生速度">1×</button>
+            <button type="button" class="ctrl-btn" data-theater aria-label="フルスクリーン鑑賞">⤢</button>
+          </div>
+          <span class="stage-clock" data-clock>${art.module.clockAt(art.stillTime)}</span>
+        </div>
       </div>
 
-      <div class="artwork-right">
-        <div class="hover-controls">
-          <button type="button" class="ctrl-btn" data-play aria-label="再生・一時停止">${globalPaused ? '▶' : '❚❚'}</button>
-          <input
-            type="range"
-            class="scrubber"
-            min="0"
-            max="${art.module.LOOP}"
-            step="0.1"
-            value="${reducedMotion.matches ? art.stillTime : 0}"
-            aria-label="再生位置"
-            data-scrubber
-          >
-          <button type="button" class="ctrl-btn" data-speed aria-label="再生速度">1×</button>
-          <button type="button" class="ctrl-btn" data-theater aria-label="フルスクリーン鑑賞">⤢</button>
-        </div>
-        <span class="stage-clock" data-clock>${art.module.clockAt(art.stillTime)}</span>
-      </div>
+      <p class="artwork-desc">${art.description}</p>
     </div>
   `;
 
@@ -266,7 +271,7 @@ function mountTheaterArtwork(index, startT) {
   const art = ARTWORKS[theater.index];
   theater.t = startT != null ? startT : (reducedMotion.matches ? art.stillTime : 0);
 
-  theater.captionEl.textContent = `${art.number}  ${art.caption}`;
+  theater.captionEl.textContent = `${art.number}  ${art.title} — ${art.caption}`;
   theater.scrubberEl.max = String(art.module.LOOP);
   theater.speedBtn.textContent = `${SPEEDS[theater.speedIdx]}×`;
 
