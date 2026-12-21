@@ -11,6 +11,7 @@ import * as yasuda from './scenes/yasuda.js?v=20261221-6';
 import * as sanrizuka from './scenes/sanrizuka.js?v=20261221-6';
 import * as kigen2600 from './scenes/kigen2600.js?v=20261221-7';
 import * as ageo from './scenes/ageo.js?v=20261221-8';
+import * as tsushima from './scenes/tsushima.js?v=20261221-9';
 
 export const ARTWORKS = [
   {
@@ -155,5 +156,16 @@ export const ARTWORKS = [
     ariaLabel: '上尾事件のピクセルアニメーション',
     stillTime: 20.0,
     module: ageo,
+  },
+  {
+    id: 'tsushima',
+    number: '14',
+    title: '日本海海戦',
+    caption: 'Battle of Tsushima, 1905.05.27',
+    description:
+      '白波うねる対馬海峡に、Z旗を掲げる戦艦三笠と黄煙突のバルチック艦隊が対峙する。砲火と高い水柱、夕焼けを経て、夜は探照灯と水雷艇の航跡が海面を走る。',
+    ariaLabel: '日本海海戦のピクセルアニメーション',
+    stillTime: 24.0,
+    module: tsushima,
   },
 ];
