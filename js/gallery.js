@@ -1,4 +1,4 @@
-import { ARTWORKS } from './catalog.js?v=20261221-9';
+import { ARTWORKS, ASCII_ARTWORKS } from './catalog.js?v=20261222-1';
 
 const FRAME_MS = 1000 / 15;
 const SPEEDS = [0.5, 1, 2];
@@ -6,11 +6,15 @@ const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
 const controllers = new Map();
 let globalPaused = reducedMotion.matches;
+let currentMode =
+  new URLSearchParams(window.location.search).get('mode') === 'ascii' ? 'ascii' : 'pixel';
+let io = null;
 
 function createArtworkSection(art) {
   const section = document.createElement('article');
   section.className = 'artwork';
   section.id = `art-${art.id}`;
+  const isAscii = art.renderMode === 'ascii';
 
   section.innerHTML = `
     <div class="artwork-placard">
@@ -44,7 +48,7 @@ function createArtworkSection(art) {
     </div>
 
     <div class="stage-canvas-wrap">
-      <canvas class="stage-canvas" role="img" aria-label="${art.ariaLabel}" data-canvas></canvas>
+      <canvas class="stage-canvas${isAscii ? ' stage-canvas--ascii' : ''}" role="img" aria-label="${art.ariaLabel}" data-canvas></canvas>
     </div>
   `;
 
@@ -133,36 +137,43 @@ function createArtworkSection(art) {
   return section;
 }
 
-function setupHeaderControls() {
-  const globalToggle = document.getElementById('btn-global-play');
-  if (globalToggle) {
-    const syncBtn = () => {
-      globalToggle.textContent = globalPaused ? '▶' : '❚❚';
-      globalToggle.title = globalPaused ? 'すべて再生' : 'すべて一時停止';
-    };
-    syncBtn();
-    globalToggle.addEventListener('click', () => {
-      globalPaused = !globalPaused;
-      for (const ctrl of controllers.values()) {
-        ctrl.playing = !globalPaused;
-        ctrl.syncPlayLabel();
-      }
-      syncBtn();
-    });
-  }
-}
-
-function boot() {
+function renderGallery(mode, { scrollTop = false } = {}) {
   const container = document.getElementById('gallery-list');
   if (!container) return;
 
-  ARTWORKS.forEach((art) => {
+  currentMode = mode === 'ascii' ? 'ascii' : 'pixel';
+  document.documentElement.dataset.mode = currentMode;
+  container.setAttribute('aria-label', currentMode === 'ascii' ? 'ASCII Gallery' : 'Pixel Gallery');
+
+  // Update header toggle buttons
+  document.querySelectorAll('.mode-btn[data-mode]').forEach((btn) => {
+    const active = btn.dataset.mode === currentMode;
+    btn.classList.toggle('is-active', active);
+    btn.setAttribute('aria-selected', String(active));
+  });
+
+  // Sync URL query param without adding history entries
+  const url = new URL(window.location.href);
+  if (currentMode === 'ascii') {
+    url.searchParams.set('mode', 'ascii');
+  } else {
+    url.searchParams.delete('mode');
+  }
+  window.history.replaceState(null, '', url.toString());
+
+  // Tear down previous artwork observers & controllers
+  if (io) {
+    io.disconnect();
+  }
+  controllers.clear();
+  container.textContent = '';
+
+  const list = currentMode === 'ascii' ? ASCII_ARTWORKS : ARTWORKS;
+  list.forEach((art) => {
     container.appendChild(createArtworkSection(art));
   });
 
-  setupHeaderControls();
-
-  const io = new IntersectionObserver(
+  io = new IntersectionObserver(
     (entries) => {
       for (const entry of entries) {
         const id = entry.target.id.replace(/^art-/, '');
@@ -180,6 +191,62 @@ function boot() {
 
   for (const ctrl of controllers.values()) {
     io.observe(ctrl.section);
+  }
+
+  if (scrollTop) {
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }
+
+  requestAnimationFrame(() => {
+    for (const ctrl of controllers.values()) {
+      ctrl.resize();
+      ctrl.draw();
+    }
+  });
+}
+
+function setupHeaderControls() {
+  const globalToggle = document.getElementById('btn-global-play');
+  if (globalToggle) {
+    const syncBtn = () => {
+      globalToggle.textContent = globalPaused ? '▶' : '❚❚';
+      globalToggle.title = globalPaused ? 'すべて再生' : 'すべて一時停止';
+    };
+    syncBtn();
+    globalToggle.addEventListener('click', () => {
+      globalPaused = !globalPaused;
+      for (const ctrl of controllers.values()) {
+        ctrl.playing = !globalPaused;
+        ctrl.syncPlayLabel();
+      }
+      syncBtn();
+    });
+  }
+
+  document.querySelectorAll('.mode-btn[data-mode]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const nextMode = btn.dataset.mode;
+      if (nextMode !== currentMode) {
+        renderGallery(nextMode, { scrollTop: true });
+      }
+    });
+  });
+}
+
+function boot() {
+  const container = document.getElementById('gallery-list');
+  if (!container) return;
+
+  setupHeaderControls();
+  renderGallery(currentMode);
+
+  // Re-render once JetBrains Mono finishes loading so ASCII glyphs align crisply
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(() => {
+      for (const ctrl of controllers.values()) {
+        ctrl.draw();
+      }
+    });
   }
 
   let resizeRaf = 0;
@@ -208,13 +275,7 @@ function boot() {
     }
   }
 
-  requestAnimationFrame(() => {
-    for (const ctrl of controllers.values()) {
-      ctrl.resize();
-      ctrl.draw();
-    }
-    requestAnimationFrame(tick);
-  });
+  requestAnimationFrame(tick);
 }
 
 boot();

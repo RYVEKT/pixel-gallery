@@ -12,6 +12,7 @@ import * as sanrizuka from './scenes/sanrizuka.js?v=20261221-6';
 import * as kigen2600 from './scenes/kigen2600.js?v=20261221-7';
 import * as ageo from './scenes/ageo.js?v=20261221-8';
 import * as tsushima from './scenes/tsushima.js?v=20261221-9';
+import * as waterlooAscii from './ascii/waterloo.js?v=20261222-1';
 
 export const ARTWORKS = [
   {
@@ -167,5 +168,20 @@ export const ARTWORKS = [
     ariaLabel: '日本海海戦のピクセルアニメーション',
     stillTime: 24.0,
     module: tsushima,
+  },
+];
+
+export const ASCII_ARTWORKS = [
+  {
+    id: 'waterloo-ascii',
+    number: '01',
+    title: 'ワーテルローの戦い',
+    caption: 'Waterloo, 1815.06.18 — ASCII',
+    description:
+      '西側から望む戦場の一日を等幅アスキーアートで再構成。左に連合軍、右にフランス軍、奥からプロイセン軍が進軍し、砲煙と騎兵突撃の果てに夕闇が降りる。',
+    ariaLabel: 'ワーテルローの戦いのアスキーアートアニメーション',
+    stillTime: 33.6,
+    renderMode: 'ascii',
+    module: waterlooAscii,
   },
 ];
