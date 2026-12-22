@@ -3,20 +3,24 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>RYVEKT — Pixel Gallery</title>
-  <meta name="description" content="RYVEKT Pixel Art Gallery">
+  <title>RYVEKT — Pixel &amp; ASCII Gallery</title>
+  <meta name="description" content="RYVEKT Pixel & ASCII Art Gallery">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+JP:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles/tokens.css?v=20261221-9">
-  <link rel="stylesheet" href="styles/gallery.css?v=20261221-9">
+  <link rel="stylesheet" href="styles/tokens.css?v=20261222-1">
+  <link rel="stylesheet" href="styles/gallery.css?v=20261222-1">
 </head>
 <body id="top">
   <header class="site-header">
     <a href="https://ryvekt-web.pages.dev/" class="brand" target="_blank" rel="noopener noreferrer">RYVEKT</a>
 
     <div class="header-controls">
+      <div class="mode-switch" role="tablist" aria-label="表示モード切替">
+        <button type="button" class="mode-btn is-active" data-mode="pixel" role="tab" aria-selected="true">PIXEL</button>
+        <button type="button" class="mode-btn" data-mode="ascii" role="tab" aria-selected="false">ASCII</button>
+      </div>
       <button type="button" id="btn-global-play" class="icon-btn" aria-label="すべて再生または一時停止">❚❚</button>
     </div>
   </header>
@@ -27,7 +31,7 @@
     <span>© 2026 RYVEKT</span>
   </footer>
 
-  <script type="module" src="js/gallery.js?v=20261221-9"></script>
-  <script src="js/pxbar.js?v=20261221-9" defer></script>
+  <script type="module" src="js/gallery.js?v=20261222-1"></script>
+  <script src="js/pxbar.js?v=20261222-1" defer></script>
 </body>
 </html>
