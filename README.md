@@ -11,9 +11,9 @@ RYVEKT の各サイトのフッターに収録してきた 64 秒ループ・Can
 | 01 | ワーテルローの戦い | `Waterloo, 1815.06.18` | 現行 | RYVEKT Web (`RYVEKT/ryvekt-web`) |
 | 02 | 関ヶ原の戦い | `Sekigahara, 1600.10.21` | 現行 | Floor OS (`RYVEKT/floor-os`, PR #12) |
 | 03 | 東京ごみ戦争 | `Tokyo Garbage War, 1973.05.22` | 現行 | LIFE OS (`RYVEKT/life-os`, PR #6) |
-| 04 | 東名・駿河湾SA ＆ 物流回廊 | `Tomei Corridor, Suruga Bay SA` | 現行 | RestPilot v2 (`RYVEKT/restpilot-v2`, PR #10) |
+| 04 | 東名・駿河湾SA ＆ 物流回廊 | `Tomei Corridor, Suruga Bay SA` | 現行 | RestPilot (`RYVEKT/restpilot-v2`, PR #10) |
 | 05 | 東京のタクシー隔日勤務と事前休憩 | `Tokyo Night Shift, Taxi` | 現行 | RestPilot Taxi (`RYVEKT/restpilot-taxi`, PR #7) |
-| 06 | 東京駅とその周辺風景 | `Tokyo Station, Marunouchi` | アーカイブ | RestPilot v2 旧版（PR #9 → PR #10 で刷新） |
+| 06 | 東京駅とその周辺風景 | `Tokyo Station, Marunouchi` | アーカイブ | RestPilot 旧版（PR #9 → PR #10 で刷新） |
 | 07 | 日本の受験戦争 | `Juken Senso, Tokyo 2026.02.25` | アーカイブ | RestPilot Taxi 旧版（PR #4 → PR #7 で刷新） |
 
 ## 機能
